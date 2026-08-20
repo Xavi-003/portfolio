@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Terminal, FileText } from "lucide-react";
+import { ArrowRight, Terminal, FileText, ChevronDown } from "lucide-react";
 import { ViewState } from "../types";
 
 interface HeroProps {
@@ -196,13 +196,33 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             </button>
 
             <a
-              href="/portfolio/resume.pdf"
+              href="/resume.pdf"
               download="Antony_Xavier_Resume.pdf"
               className="w-full sm:w-auto justify-center px-8 py-2.5 sm:py-4 border border-white/20 bg-black/40 backdrop-blur-md rounded-full hover:bg-white/10 hover:border-amber-400/50 transition-all text-white hover:text-amber-400 shadow-lg flex items-center gap-2 z-30"
             >
               <FileText size={18} />
               <span>Download Resume</span>
             </a>
+          </motion.div>
+
+          {/* Scroll Down Indicator */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.8 }}
+            className="mt-8 sm:mt-12 flex flex-col items-center justify-center cursor-pointer group"
+            onClick={() => onNavigate("projects")}
+          >
+            <span className="text-[11px] font-mono tracking-widest text-gray-400 uppercase group-hover:text-white transition-colors mb-1">
+              Scroll or Swipe to Navigate
+            </span>
+            <motion.div
+              animate={{ y: [0, 6, 0] }}
+              transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
+              className="text-gray-400 group-hover:text-neon-violet transition-colors"
+            >
+              <ChevronDown size={20} />
+            </motion.div>
           </motion.div>
         </motion.div>
       </motion.div>

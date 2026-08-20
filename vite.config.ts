@@ -6,7 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   return {
-    base: "/portfolio/",
+    base: process.env.BASE_PATH || "./",
     server: {
       port: 3000,
       host: "0.0.0.0",
@@ -59,8 +59,8 @@ export default defineConfig(({ mode }) => {
           theme_color: "#7c3aed",
           background_color: "#05010a",
           display: "standalone",
-          start_url: "/portfolio/",
-          scope: "/portfolio/",
+          start_url: "/",
+          scope: "/",
           description: "Antony Xavier's Personal Portfolio",
           orientation: "portrait",
           icons: [

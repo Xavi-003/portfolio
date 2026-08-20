@@ -20,3 +20,25 @@ export interface Message {
   text: string;
   timestamp: number;
 }
+
+export interface ApiError {
+  message: string;
+  code: string;
+  status: number;
+  details?: Record<string, unknown>;
+  timestamp: number;
+}
+
+export interface ApiResponse<T> {
+  data?: T;
+  error?: ApiError;
+  success: boolean;
+  timestamp: number;
+}
+
+export interface PerformanceMetric {
+  name: string;
+  duration: number;
+  timestamp: number;
+  metadata?: Record<string, unknown>;
+}

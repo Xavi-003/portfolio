@@ -1,5 +1,6 @@
 {
   "name": "Antony - Next Gen Portfolio",
   "description": "A visually stunning, interactive web developer portfolio featuring state-based morphing animations and a Gemini-powered AI assistant.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

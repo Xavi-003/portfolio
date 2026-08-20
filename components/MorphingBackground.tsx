@@ -54,8 +54,8 @@ const MorphingBackground: React.FC<MorphingBackgroundProps> = ({ view }) => {
         animate={view}
         variants={variants}
         transition={{
-          duration: 2,
-          ease: [0.4, 0, 0.2, 1],
+          duration: 1.0,
+          ease: [0.25, 1, 0.5, 1],
         }}
         className="absolute w-[60vw] h-[60vw] bg-purple-900 rounded-[40%] blur-[90px]"
         style={{
@@ -86,7 +86,7 @@ const MorphingBackground: React.FC<MorphingBackgroundProps> = ({ view }) => {
           scale: view === "skills" ? 1.4 : view === "projects" ? 1.2 : 0.9,
           opacity: view === "hero" ? 0.3 : 0.5,
         }}
-        transition={{ duration: 2.5, ease: "easeInOut" }}
+        transition={{ duration: 1.2, ease: [0.25, 1, 0.5, 1] }}
         className="absolute w-[40vw] h-[40vw] bg-fuchsia-900/30 rounded-full blur-[120px]"
         style={{
           willChange: "transform, opacity",
@@ -116,7 +116,7 @@ const MorphingBackground: React.FC<MorphingBackgroundProps> = ({ view }) => {
           scale: view === "projects" ? 1.3 : view === "contact" ? 1.1 : 0.8,
           opacity: view === "hero" ? 0.2 : 0.4,
         }}
-        transition={{ duration: 3, ease: "easeInOut" }}
+        transition={{ duration: 1.4, ease: [0.25, 1, 0.5, 1] }}
         className="absolute w-[35vw] h-[35vw] bg-violet-800/25 rounded-full blur-[110px]"
         style={{
           willChange: "transform, opacity",

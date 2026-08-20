@@ -3,6 +3,8 @@
  * Central place for all TypeScript interfaces and types
  */
 
+import type React from 'react';
+
 /* ==================== Navigation & Views ==================== */
 
 export type ViewState = 'hero' | 'projects' | 'skills' | 'contact';
@@ -267,15 +269,9 @@ export type Handler<T = void> = (event: T) => void;
 
 /* ==================== Environment Variables ==================== */
 
-export interface ImportMetaEnv {
+export interface CustomImportMetaEnv {
   VITE_GEMINI_API_KEY?: string;
   VITE_API_BASE_URL?: string;
   VITE_ENABLE_ANALYTICS?: string;
   VITE_LOG_LEVEL?: 'debug' | 'info' | 'warn' | 'error';
-}
-
-declare global {
-  interface ImportMeta {
-    readonly env: ImportMetaEnv;
-  }
 }

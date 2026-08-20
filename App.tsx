@@ -1,89 +1,91 @@
-import React, { useState, useEffect, Suspense, lazy } from "react";
+import React, { useState, useEffect, Suspense, lazy, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ViewState } from "./types";
 import MorphingBackground from "./components/MorphingBackground";
 import ParticlesBackground from "./components/ParticlesBackground";
 import Navigation from "./components/Navigation";
 import Hero from "./components/Hero";
+import { useFaviconCycler } from "./hooks/useFaviconCycler";
+import { useSlideNavigation } from "./hooks/useSlideNavigation";
 
-// ⚡ Bolt Optimization: Lazy load heavy components to reduce initial bundle size
-// This splits the code into separate chunks, improving initial load time
-const Projects = lazy(() => import("./components/Projects"));
-const Skills = lazy(() => import("./components/Skills"));
-const AIChat = lazy(() => import("./components/AIChat"));
-const CustomCursor = lazy(() => import("./components/CustomCursor"));
-const InstallPWA = lazy(() =>
-  import("./components/InstallPWA").then((module) => ({
-    default: module.InstallPWA,
-  })),
-);
+// Eager preload lazy components after initial render to eliminate chunk-loading delay on tab click
+const loadProjects = () => import("./components/Projects");
+const loadSkills = () => import("./components/Skills");
+const loadAIChat = () => import("./components/AIChat");
+const loadCustomCursor = () => import("./components/CustomCursor");
+const loadInstallPWA = () => import("./components/InstallPWA").then((module) => ({ default: module.InstallPWA }));
+
+const Projects = lazy(loadProjects);
+const Skills = lazy(loadSkills);
+const AIChat = lazy(loadAIChat);
+const CustomCursor = lazy(loadCustomCursor);
+const InstallPWA = lazy(loadInstallPWA);
 
 import { MessageCircle, Gamepad2, Github, Linkedin, BookOpen } from "lucide-react";
 import ErrorBoundary from "./components/ErrorBoundary";
 
 import Loader from "./components/Loader";
 
+const VIEWS_LIST: ViewState[] = ["hero", "projects", "skills", "contact"];
+
+const slideVariants = {
+  enter: (dir: number) => ({
+    opacity: 0,
+    y: dir > 0 ? 30 : -30,
+    scale: 0.99,
+  }),
+  center: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+  },
+  exit: (dir: number) => ({
+    opacity: 0,
+    y: dir > 0 ? -30 : 30,
+    scale: 0.99,
+  }),
+};
+
 function App() {
   const [view, setView] = useState<ViewState>("hero");
+  const [direction, setDirection] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [loadExtras, setLoadExtras] = useState(false);
 
+  // Dynamic Favicon Color Cycling hook
+  useFaviconCycler({ enabled: true });
+
+  const navigateToView = useCallback((nextView: ViewState, customDirection?: number) => {
+    setView((prevView) => {
+      if (nextView === prevView) return prevView;
+      const currentIndex = VIEWS_LIST.indexOf(prevView);
+      const nextIndex = VIEWS_LIST.indexOf(nextView);
+      const dir = customDirection !== undefined ? customDirection : (nextIndex > currentIndex ? 1 : -1);
+      setDirection(dir);
+      return nextView;
+    });
+  }, []);
+
+  // Slide navigation on scroll up/down, touch swipes, and arrow keys
+  useSlideNavigation({
+    currentView: view,
+    onNavigate: navigateToView,
+    enabled: !loading,
+  });
+
   useEffect(() => {
     if (!loading) {
+      // Preload all chunk components immediately in the background so navigation is instant
+      loadProjects();
+      loadSkills();
+      loadAIChat();
+
       const timer = setTimeout(() => {
         setLoadExtras(true);
-      }, 300);
+      }, 200);
       return () => clearTimeout(timer);
     }
   }, [loading]);
-
-  // Dynamic Favicon Color Cycling
-  useEffect(() => {
-    const colors = [
-      '#ff0000', // Red
-      '#ff7f00', // Orange
-      '#ffff00', // Yellow
-      '#00ff00', // Green
-      '#0000ff', // Blue
-      '#4b0082', // Indigo
-      '#9400d3', // Violet
-      '#7c3aed',
-      '#e879f9',
-      '#fbbf24',
-      '#2dd4bf',
-      '#38bdf8',
-      '#22d3ee',
-      '#34d399',
-      '#fb7185'
-    ];
-    let colorIndex = 0;
-
-    const interval = setInterval(() => {
-      const favicon = document.getElementById('favicon') as HTMLLinkElement;
-      if (favicon) {
-        colorIndex = (colorIndex + 1) % colors.length;
-        const color = colors[colorIndex];
-        
-        // Generate SVG string with new stroke color (transparent fill)
-        const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <path d="M 40 25 L 15 50 L 40 75" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 60 25 L 85 50 L 60 75" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 55 15 L 45 85" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round" />
-</svg>`;
-        
-        // Convert to data URI and update href
-        favicon.href = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgString);
-        
-        // Update Theme Color for mobile browser UI
-        const themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (themeMeta) {
-          themeMeta.setAttribute('content', color);
-        }
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
 
   return (
     <>
@@ -106,26 +108,32 @@ function App() {
 
           {/* Main Content Swapper */}
           <main className="relative z-10 min-h-screen">
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="popLayout" initial={false} custom={direction}>
               {view === "hero" && (
                 <motion.div
                   key="hero"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 1.05 }}
-                  transition={{ duration: 0.6 }}
+                  custom={direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
+                  style={{ willChange: "opacity, transform" }}
                 >
-                  <Hero onNavigate={setView} />
+                  <Hero onNavigate={navigateToView} />
                 </motion.div>
               )}
 
               {view === "projects" && (
                 <motion.div
                   key="projects"
-                  initial={{ opacity: 0, x: 50 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -50 }}
-                  transition={{ duration: 0.5 }}
+                  custom={direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
+                  style={{ willChange: "opacity, transform" }}
                 >
                   <ErrorBoundary>
                     <Suspense fallback={null}>
@@ -138,10 +146,13 @@ function App() {
               {view === "skills" && (
                 <motion.div
                   key="skills"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 1.1 }}
-                  transition={{ duration: 0.5 }}
+                  custom={direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
+                  style={{ willChange: "opacity, transform" }}
                 >
                   <ErrorBoundary>
                     <Suspense fallback={null}>
@@ -154,10 +165,13 @@ function App() {
               {view === "contact" && (
                 <motion.div
                   key="contact"
-                  initial={{ opacity: 0, y: 50 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 50 }}
-                  transition={{ duration: 0.5 }}
+                  custom={direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
+                  style={{ willChange: "opacity, transform" }}
                 >
                   <ErrorBoundary>
                     <Suspense fallback={null}>
@@ -170,12 +184,12 @@ function App() {
           </main>
 
           {/* Sticky Navigation */}
-          <Navigation currentView={view} onChangeView={setView} />
+          <Navigation currentView={view} onChangeView={navigateToView} />
 
           {/* Logo / Branding (Fixed) */}
           <div
             className="fixed top-4 left-4 md:top-6 md:left-6 z-50 cursor-pointer group"
-            onClick={() => setView("hero")}
+            onClick={() => navigateToView("hero")}
           >
             <div className="relative flex items-center gap-2 px-3 py-1.5 rounded-full bg-neon-dark/50 backdrop-blur-md border animate-glow-cycle-logo transition-all duration-300">
               <span className="font-display font-extrabold text-sm md:text-base tracking-wide flex items-center">
@@ -263,7 +277,7 @@ function App() {
             {view !== "contact" && (
               <motion.button
                 key="chat-trigger"
-                onClick={() => setView("contact")}
+                onClick={() => navigateToView("contact")}
                 aria-label="Open AI Assistant Chat"
                 className="fixed bottom-36 right-4 md:bottom-6 md:right-6 z-50 p-2.5 md:p-3.5 rounded-full backdrop-blur-md border transition-all duration-300 group cursor-pointer animate-glow-cycle-chat hover:bg-neon-violet hover:text-white hover:border-neon-violet hover:shadow-[0_0_25px_rgba(124,58,237,0.5)]"
                 whileHover={{ scale: 1.1 }}

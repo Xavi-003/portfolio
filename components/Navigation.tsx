@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Home, Briefcase, Cpu, Mail, MessageSquare } from 'lucide-react';
+import { Home, Briefcase, Cpu, MessageSquare } from 'lucide-react';
 import { ViewState } from '../types';
 import { motion } from 'framer-motion';
 
@@ -65,20 +65,21 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onChangeView }) =>
               aria-label={`Navigate to ${item.label} section`}
               aria-selected={isActive}
               role="tab"
-              className="relative group flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-full transition-all duration-300 cursor-pointer"
+              className="relative group flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-full transition-colors duration-150 cursor-pointer"
             >
               {isActive && (
                 <motion.div
                   layoutId="activeNav"
                   className="absolute inset-0 rounded-full border animate-glow-cycle-nav"
-                  transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                  style={{ willChange: 'transform' }}
                 />
               )}
 
               <Icon
                 size={20}
                 aria-hidden="true"
-                className={`relative z-10 transition-all duration-300 ${isActive ? 'text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)] scale-110' : 'text-gray-400 group-hover:text-white group-hover:scale-110'}`}
+                className={`relative z-10 transition-transform duration-150 ${isActive ? 'text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)] scale-110' : 'text-gray-400 group-hover:text-white group-hover:scale-105'}`}
               />
 
               {/* Tooltip */}

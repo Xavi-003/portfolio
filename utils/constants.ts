@@ -190,7 +190,7 @@ export const NAVIGATION = {
     LINKEDIN: 'https://www.linkedin.com/in/antony-xavier-4b5019333/',
     GITHUB: 'https://github.com/Xavi-003/',
     MINI_GAME: 'https://xavi-003.github.io/mini_game/',
-    RESUME: '/portfolio/resume.pdf',
+    RESUME: '/resume.pdf',
   },
   
   // Social media

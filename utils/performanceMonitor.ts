@@ -194,7 +194,7 @@ class PerformanceMonitor {
     cls: number;
     fid: number;
     lcp: number;
-  }) => void): void {
+  }) => void): (() => void) | void {
     if (!('PerformanceObserver' in window)) return;
 
     const vitals = { cls: 0, fid: 0, lcp: 0 };

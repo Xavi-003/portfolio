@@ -1230,8 +1230,7 @@ const Projects: React.FC = () => {
               transition={{
                 type: 'spring',
                 stiffness: 280,
-                damping: 28,
-                exit: { duration: 0.25 }
+                damping: 28
               }}
               className="w-full max-w-6xl bg-[#0f0518] rounded-[2rem] overflow-hidden border border-white/10 relative shadow-[0_0_80px_rgba(124,58,237,0.3)] flex flex-col lg:flex-row max-h-[85vh] z-50 ring-1 ring-white/10"
               style={{ willChange: 'transform, opacity' }}
@@ -1265,7 +1264,7 @@ const Projects: React.FC = () => {
                   visible: {
                     y: 0,
                     opacity: 1,
-                    transition: { type: 'spring', stiffness: 280, damping: 25 }
+                    transition: { type: 'spring' as const, stiffness: 280, damping: 25 }
                   }
                 };
 

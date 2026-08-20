@@ -108,7 +108,7 @@ const SystemArchitecture: React.FC = () => {
 // Animated Paths Subcomponents
 const ClientRequestPath = () => (
     <motion.circle r="4" fill="#fff">
-        <motion.animateMotion 
+        <animateMotion 
             dur="4s" 
             repeatCount="indefinite"
             path="M 100,200 L 250,200 L 400,200"
@@ -120,7 +120,7 @@ const ClientRequestPath = () => (
 
 const RedisPath = () => (
     <motion.circle r="3" fill="#f87171">
-        <motion.animateMotion 
+        <animateMotion 
             dur="2s" 
             begin="1s"
             repeatCount="indefinite"
@@ -131,7 +131,7 @@ const RedisPath = () => (
 
 const DBPath = () => (
     <motion.circle r="3" fill="#60a5fa">
-        <motion.animateMotion 
+        <animateMotion 
             dur="3s" 
             begin="1.5s"
             repeatCount="indefinite"
@@ -142,7 +142,7 @@ const DBPath = () => (
 
 const EmailPath = () => (
     <motion.circle r="3" fill="#fff">
-        <motion.animateMotion 
+        <animateMotion 
             dur="4s" 
             begin="2s"
             repeatCount="indefinite"
