@@ -1,16 +1,30 @@
-# Antony Xavier - Senior Full Stack Developer & Cloud Architect
-> Portfolio & Technical Profile of Antony Xavier
+# Antony Xavier - Senior Full Stack Developer, Cloud Architect & Freelance Software Engineer
+> Portfolio, Technical Profile & Freelance Services Directory of Antony Xavier
 
 ## Profile Overview
 - **Name**: Antony Xavier
-- **Role**: Senior Full Stack Developer & Cloud Architect
-- **Experience**: 8+ Years in Software Engineering
-- **Location**: Madurai & Virudhunagar, Tamil Nadu, India (Available Globally for Freelance, Consulting & Full-time Roles)
+- **Role**: Senior Full Stack Developer, Cloud Architect & Freelance Engineer
+- **Experience**: 8+ Years in Production Software Engineering & System Architecture
+- **Location**: Madurai & Virudhunagar, Tamil Nadu, India (Available Worldwide for Remote Freelance, Consulting & Full-time Engineering)
 - **Email**: xavier.developer03@gmail.com
 - **GitHub**: https://github.com/Xavi-003
 - **LinkedIn**: https://www.linkedin.com/in/antony-xavier-4b5019333/
 - **Blog**: https://xavi-003.github.io/blog/
 - **Portfolio URL**: https://xavi-003.github.io/portfolio/
+
+## Freelance Services & Offerings
+- **Custom Web Application Development**: End-to-end production web applications using React 19, Next.js, Node.js, and TypeScript.
+- **Startup MVP Rapid Engineering**: Fast-track, robust Minimum Viable Product (MVP) design, backend architecture, and deployment for early-stage startups within 2-4 weeks.
+- **Cloud Architecture & DevOps**: Cloud infrastructure setup, Docker containerization, Kubernetes orchestration, CI/CD automation pipelines, and cost optimization on AWS and Google Cloud Platform (GCP).
+- **Real-Time & Peer-to-Peer Systems**: Ultra-low latency WebSocket engines, WebRTC audio/video/data tunnels, and live collaboration tools.
+- **Algorithmic Trading & FinTech Bots**: Custom automated trading engines (Grid, DCA, Statistical Arbitrage), order matching systems, WebSocket ticker streams, and exchange integrations (Binance, Bybit, Alpaca).
+- **API Development & Microservices**: High-throughput REST, GraphQL, and gRPC backend microservices in Node.js, Python (FastAPI), and Go.
+
+## Engagement Models & Freelance Availability
+- **Fixed-Price Project Contracts**: Milestone-based delivery with clear scope, transparent deadlines, and architecture documentation.
+- **Hourly / Fractional Consulting**: On-demand system architecture review, performance debugging, code auditing, and developer advisory.
+- **Dedicated Sprint / Retainer Contracts**: Full-time or part-time embedded full-stack contractor for startups and engineering teams.
+- **Timezone Flexibility**: Seamless asynchronous & synchronous collaboration across US (EST/PST), Europe (GMT/CET), Asia-Pacific, and India (IST).
 
 ## Core Specializations
 - **Frontend Architecture**: TypeScript, React 19, Next.js (App Router, SSR, SSG), Tailwind CSS, Framer Motion, WebSockets, Progressive Web Apps (PWA), WebRTC.
@@ -48,5 +62,5 @@
 - **Live Demo**: https://xavi-003.github.io/mini_game/
 - **Codebase**: https://github.com/Xavi-003/mini_game
 
-## Contact & Hire
-Antony is open for freelance consulting, full-stack development, and architecture contracts. Reach out directly at [xavier.developer03@gmail.com](mailto:xavier.developer03@gmail.com).
+## How to Hire Antony Xavier
+Send your project scope, requirements, or inquiry directly to **[xavier.developer03@gmail.com](mailto:xavier.developer03@gmail.com)** or connect via **[LinkedIn](https://www.linkedin.com/in/antony-xavier-4b5019333/)**. Responses are typically provided within 12-24 hours.

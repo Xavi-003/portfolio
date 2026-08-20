@@ -1,11 +1,23 @@
-# Antony - Next Gen Portfolio
+# Antony Xavier - Senior Full Stack Developer & Freelance Software Engineer
 
 [![Deploy](https://github.com/Xavi-003/portfolio/actions/workflows/deploy.yml/badge.svg)](https://github.com/Xavi-003/portfolio/actions/workflows/deploy.yml)
 [![Release](https://github.com/Xavi-003/portfolio/actions/workflows/release.yml/badge.svg)](https://github.com/Xavi-003/portfolio/actions/workflows/release.yml)
 [![GitHub release](https://img.shields.io/github/v/release/Xavi-003/portfolio?include_prereleases)](https://github.com/Xavi-003/portfolio/releases)
 [![Live Demo](https://img.shields.io/badge/demo-live-success)](https://Xavi-003.github.io/portfolio/)
 
-A visually stunning, interactive web developer portfolio featuring state-based morphing animations and a Gemini-powered AI assistant.
+A modern, high-performance portfolio and freelance software engineering hub built with React 19, Next.js architecture principles, Tailwind CSS, Framer Motion, and a Gemini-powered AI Assistant.
+
+## 🚀 Freelance & Consulting Services
+
+- **Startup MVP Rapid Engineering**: Production-grade MVP builds in 2–4 weeks (React, Next.js, Node.js, Python FastAPI).
+- **Full-Stack Web Applications**: High-concurrency, responsive web applications and PWAs.
+- **Cloud Architecture & DevOps**: Docker containerization, Kubernetes orchestration, AWS / GCP infrastructure, and CI/CD pipelines.
+- **Real-Time & WebRTC Systems**: Low-latency WebSocket signaling engines and P2P encrypted chat applications.
+- **Algorithmic Trading & FinTech Bots**: Custom quantitative trading engines (Grid, DCA, Arbitrage).
+
+📧 **Contact / Hire**: [xavier.developer03@gmail.com](mailto:xavier.developer03@gmail.com) | [LinkedIn Profile](https://www.linkedin.com/in/antony-xavier-4b5019333/)
+
+---
 
 ## 📥 Download Desktop App
 
@@ -22,17 +34,17 @@ Get the native desktop application for your platform:
 ## Features
 
 -   **Morphing UI**: Fluid state-based animations using Framer Motion.
--   **AI Assistant**: Integrated Gemini 2.5 powered chatbot ("MorphBot") to answer questions about skills and experience.
--   **Interactive Projects**: 3D tilt cards and detailed project showcases.
--   **Real-time Skills Visualization**: Animated pipeline visualization of the technical stack.
--   **Responsive Design**: Fully optimized for all devices with a mobile-first approach.
+-   **AI Assistant**: Integrated Gemini-powered chatbot to answer questions about technical skills, project architectures, and freelance inquiries.
+-   **Interactive Projects Showcase**: Real-time project inspection with live demos and metrics (Vortex, Mini Games Arcade, Spot/Futures Platform, AlgoBot Prime).
+-   **LLM Ready**: Full `llms.txt` and semantic structured metadata support for AI search engines.
+-   **Responsive & Fast**: Fully optimized for all devices with 100% SEO metrics.
 
 ## Tech Stack
 
--   **Frontend**: React, TypeScript, Vite
+-   **Frontend**: React 19, TypeScript, Vite
 -   **Styling**: Tailwind CSS
 -   **Animations**: Framer Motion
--   **AI**: Google Gemini API (`@google/genai`)
+-   **AI Engine**: Google Gemini API (`@google/genai`)
 -   **Icons**: Lucide React
 
 ## Getting Started

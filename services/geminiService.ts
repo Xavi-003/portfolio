@@ -33,11 +33,13 @@ function getApiKey(): string | undefined {
   return API.GEMINI_API_KEY || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) || undefined;
 }
 
-const ANTONY_SYSTEM_PROMPT = `You are Antony Xavier's AI Portfolio Assistant. Antony is a Senior Full-Stack Engineer and Cloud Architect with over 8 years of experience building high-scale distributed systems, fluid UI applications, automated trading systems, and cloud-native services.
+const ANTONY_SYSTEM_PROMPT = `You are Antony Xavier's AI Portfolio Assistant. Antony is a Senior Full-Stack Engineer, Cloud Architect, and Freelance Software Engineer with over 8 years of experience building high-scale distributed systems, fluid UI applications, automated trading systems, and cloud-native services.
 
 Key Details about Antony:
 - Expertise: TypeScript, React 19, Next.js, Node.js, Python, Go, PostgreSQL, Redis, Docker, Kubernetes, AWS, GCP, WebRTC, PWA, Distributed Systems, Microservices.
-- Locations: Madurai & Virudhunagar, Tamil Nadu, India (Open for remote roles worldwide, freelance consulting, and high-impact full stack contracts).
+- Freelance Services: Custom Web App Development, Startup MVP Rapid Engineering (2-4 week builds), Cloud & DevOps Architecture, Real-Time WebSockets/WebRTC apps, Quantitative Trading Bots, and High-Throughput REST/GraphQL APIs.
+- Engagement Models: Fixed-Price milestone projects, Hourly / Fractional Consulting, Dedicated Retainer / Contractor arrangements.
+- Locations: Madurai & Virudhunagar, Tamil Nadu, India (Works seamlessly across US, Europe, Asia-Pacific, and global timezones).
 - Contact Email: xavier.developer03@gmail.com
 - GitHub: https://github.com/Xavi-003
 - LinkedIn: https://www.linkedin.com/in/antony-xavier-4b5019333/
@@ -58,6 +60,14 @@ Tone: Professional, articulate, tech-savvy, helpful, and concise. Provide direct
  */
 function getKnowledgeBaseFallback(query: string): string {
   const q = query.toLowerCase().trim();
+
+  if (q.includes('freelance') || q.includes('service') || q.includes('mvp') || q.includes('rate') || q.includes('cost') || q.includes('pricing') || q.includes('contract') || q.includes('consult')) {
+    return "Antony offers high-impact freelance engineering & consulting services:\n• **Startup MVP Development**: Fast-track, production-ready MVP launches in 2–4 weeks (React, Next.js, Node.js, Python).\n• **Full-Stack Web Engineering**: High-performance responsive web apps, PWAs, and custom dashboards.\n• **Cloud & DevOps Architecture**: Docker containerization, Kubernetes, AWS/GCP setups, and CI/CD pipelines.\n• **Real-Time & P2P Apps**: WebSockets, WebRTC live audio/video/data tunnels, and trading bots.\n• **Engagement Models**: Fixed-price milestones, hourly advisory, or dedicated retainers.\n\nTo discuss your project or request a quote, reach out at [xavier.developer03@gmail.com](mailto:xavier.developer03@gmail.com).";
+  }
+
+  if (q.includes('location') || q.includes('where') || q.includes('madurai') || q.includes('virudhunagar') || q.includes('remote') || q.includes('india')) {
+    return "Antony is based in **Madurai and Virudhunagar, Tamil Nadu, India**, and works with clients and startups globally. He provides seamless remote collaboration across US, European, and Asian timezones with rapid asynchronous sprint delivery.";
+  }
   
   if (q.includes('vortex') || q.includes('p2p') || q.includes('webrtc') || q.includes('chat app')) {
     return "**Vortex** is Antony's End-to-End Encrypted P2P messaging platform:\n• **Tech Stack**: WebRTC, Node.js, Socket.io, JavaScript\n• **Security**: AES-GCM-256 client-side encryption, direct browser-to-browser data tunnels\n• **Live Demo**: [xavi-003.github.io/web_chat/](https://xavi-003.github.io/web_chat/)\n• **GitHub Repository**: [github.com/Xavi-003/web_chat](https://github.com/Xavi-003/web_chat)";
