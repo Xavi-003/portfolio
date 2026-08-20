@@ -1,15 +1,10 @@
 /**
  * Gemini API Service
- * ⚠️ SECURITY WARNING: API calls should go through a server-side proxy!
- * This file shows the client-side implementation.
- * 
- * RECOMMENDED: Use a backend endpoint that proxies Gemini API calls
- * to keep your API key secure (never expose in frontend code).
+ * Note: For a static portfolio on GitHub Pages, we call the API directly from the client.
  */
 
-import { apiClient } from './apiClient';
-import type { Message, GeminiRequest, GeminiGenerateResponse, ApiError } from '@/types';
-import { TIMING, ERROR_MESSAGES } from '@/utils/constants';
+import type { Message, ApiError } from '@/types';
+import { ERROR_MESSAGES, API } from '@/utils/constants';
 
 interface SendMessageOptions {
   temperature?: number;
@@ -31,10 +26,7 @@ function convertToGeminiMessages(messages: Message[]): Array<{
 }
 
 /**
- * Send message to Gemini API via server proxy
- * 
- * IMPORTANT: This assumes you have a backend endpoint at /api/chat
- * that handles the Gemini API call securely.
+ * Send message to Gemini API directly
  */
 export async function sendMessageToGemini(
   messages: Message[],
@@ -43,47 +35,56 @@ export async function sendMessageToGemini(
 ): Promise<string> {
   const { temperature = 0.7, maxTokens = 1024, onError } = options;
 
+  if (!API.GEMINI_API_KEY) {
+    const error = {
+      message: "API Key not configured. Please set VITE_GEMINI_API_KEY in your .env file.",
+      code: 'NO_API_KEY',
+      status: 401,
+      timestamp: Date.now(),
+    };
+    onError?.(error);
+    throw error;
+  }
+
   try {
-    // Call YOUR backend endpoint instead of Gemini directly
-    const response = await apiClient.post<{ response: string }>(
-      '/api/chat', // This should be YOUR backend proxy endpoint
-      {
-        messages: convertToGeminiMessages([...messages, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API.GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: convertToGeminiMessages([...messages, {
+          id: 'temp',
           role: 'user',
           text: userMessage,
           timestamp: Date.now(),
-        }]),
+        } as Message]),
         generationConfig: {
           temperature,
           maxOutputTokens: maxTokens,
         },
-      },
-      { timeout: TIMING.API_CALL_TIMEOUT_MS }
-    );
+      })
+    });
 
-    if (!response.success || !response.data) {
-      const error = response.error || {
-        message: ERROR_MESSAGES.NO_RESPONSE,
-        code: 'NO_RESPONSE',
-        status: 500,
-        timestamp: Date.now(),
-      };
-      onError?.(error);
-      throw error;
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
     }
-
-    return response.data.response;
+    
+    const data = await response.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
   } catch (error) {
-    const apiError = error as ApiError;
-    console.error('Gemini API error:', apiError);
+    const apiError = {
+      message: ERROR_MESSAGES.API_ERROR,
+      code: 'API_ERROR',
+      status: 500,
+      timestamp: Date.now(),
+    };
+    console.error('Gemini API error:', error);
     onError?.(apiError);
     throw apiError;
   }
 }
 
 /**
- * Stream response from Gemini (for real-time chat)
- * Requires Server-Sent Events support
+ * Stream response from Gemini directly
  */
 export async function* streamGeminiResponse(
   messages: Message[],
@@ -92,16 +93,21 @@ export async function* streamGeminiResponse(
 ): AsyncGenerator<string, void, unknown> {
   const { temperature = 0.7, maxTokens = 1024 } = options;
 
+  if (!API.GEMINI_API_KEY) {
+    throw new Error("API Key not configured. Please set VITE_GEMINI_API_KEY in your .env file.");
+  }
+
   try {
-    const response = await fetch('/api/chat/stream', {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${API.GEMINI_API_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        messages: convertToGeminiMessages([...messages, {
+        contents: convertToGeminiMessages([...messages, {
+          id: 'temp',
           role: 'user',
           text: userMessage,
           timestamp: Date.now(),
-        }]),
+        } as Message]),
         generationConfig: {
           temperature,
           maxOutputTokens: maxTokens,
@@ -130,9 +136,12 @@ export async function* streamGeminiResponse(
         const line = lines[i].trim();
         if (line.startsWith('data: ')) {
           try {
-            const data = JSON.parse(line.slice(6));
-            if (data.text) {
-              yield data.text;
+            const dataStr = line.slice(6);
+            if (dataStr === '[DONE]') continue;
+            const data = JSON.parse(dataStr);
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              yield text;
             }
           } catch (e) {
             // Parse error, continue
@@ -147,32 +156,5 @@ export async function* streamGeminiResponse(
     throw error;
   }
 }
-
-/**
- * Example of how to implement the backend proxy:
- * 
- * // server/api.ts (Node.js/Express)
- * import { GoogleGenerativeAI } from '@google/generative-ai';
- * 
- * const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
- * 
- * app.post('/api/chat', async (req, res) => {
- *   try {
- *     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
- *     const result = await model.generateContent({
- *       contents: req.body.messages,
- *       generationConfig: req.body.generationConfig,
- *     });
- *     
- *     const responseText = result.response.text();
- *     res.json({ response: responseText });
- *   } catch (error) {
- *     res.status(500).json({ 
- *       message: 'API error',
- *       error: error.message 
- *     });
- *   }
- * });
- */
 
 export default { sendMessageToGemini, streamGeminiResponse };
