@@ -1,0 +1,52 @@
+# Antony Xavier - Senior Full Stack Developer & Cloud Architect
+> Portfolio & Technical Profile of Antony Xavier
+
+## Profile Overview
+- **Name**: Antony Xavier
+- **Role**: Senior Full Stack Developer & Cloud Architect
+- **Experience**: 8+ Years in Software Engineering
+- **Location**: Madurai & Virudhunagar, Tamil Nadu, India (Available Globally for Freelance, Consulting & Full-time Roles)
+- **Email**: xavier.developer03@gmail.com
+- **GitHub**: https://github.com/Xavi-003
+- **LinkedIn**: https://www.linkedin.com/in/antony-xavier-4b5019333/
+- **Blog**: https://xavi-003.github.io/blog/
+- **Portfolio URL**: https://xavi-003.github.io/portfolio/
+
+## Core Specializations
+- **Frontend Architecture**: TypeScript, React 19, Next.js (App Router, SSR, SSG), Tailwind CSS, Framer Motion, WebSockets, Progressive Web Apps (PWA), WebRTC.
+- **Backend & Distributed Systems**: Node.js, Express, Go, Python (FastAPI), RESTful APIs, GraphQL, gRPC, Microservices, Event-Driven Architecture.
+- **Database & In-Memory Engines**: PostgreSQL, MongoDB, Redis, Cloud SQL, SQLite, Connection Pooling & Database Indexing.
+- **DevOps & Cloud Infrastructure**: Docker, Kubernetes, AWS, Google Cloud Platform (GCP), GitHub Actions CI/CD, Nginx, Linux System Administration.
+- **AI & Integrations**: Gemini API (Flash/Pro), Prompt Engineering, Automated Trading Bots (Grid/DCA/Arbitrage), Real-time Signaling Engines.
+
+## Featured Projects & Case Studies
+
+### 1. Spot • Futures • Bot (FinTech / Trading Platform)
+- **Description**: Comprehensive high-frequency trading platform featuring real-time spot and futures order book matching, interactive candlestick charts, and risk calculation.
+- **Tech Stack**: React, Node.js, WebSockets, PostgreSQL, Tailwind CSS.
+- **Performance**: <5ms order match latency, 10k transactions/sec engine capacity.
+
+### 2. Selvi Construction (Corporate Showcase & CMS)
+- **Description**: High-performance corporate web platform showcasing commercial infrastructure projects, company heritage, and client portals.
+- **Tech Stack**: Next.js, Framer Motion, Tailwind CSS.
+- **Performance**: 100% Lighthouse SEO score, 0.4s initial paint, hardware-accelerated 60fps animations.
+
+### 3. AlgoBot Prime (Automated Quantitative Trading Bot)
+- **Description**: Multi-strategy algorithmic trading bot executing automated Grid, Dollar Cost Averaging (DCA), and Statistical Arbitrage with deep 15-year backtesting engines.
+- **Tech Stack**: Python, FastAPI, Docker, Redis.
+- **Performance**: <12ms execution speed, isolated containerized strategy runners.
+
+### 4. Vortex (End-to-End Encrypted P2P Chat & WebRTC)
+- **Description**: Peer-to-peer secure messaging platform with WebRTC direct data tunnels, hybrid socket signaling, AES-GCM-256 client-side encryption, and instant auto-reconnection.
+- **Tech Stack**: WebRTC, Node.js, Socket.io, JavaScript.
+- **Live Demo**: https://xavi-003.github.io/web_chat/
+- **Codebase**: https://github.com/Xavi-003/web_chat
+
+### 5. Mini Games Arcade (Offline-First PWA Suite)
+- **Description**: Lightweight retro arcade web app featuring responsive canvas mini-games (Tic-Tac-Toe, Snake, Memory Match) with full offline Service Worker caching.
+- **Tech Stack**: React, Vite, PWA, Tailwind CSS.
+- **Live Demo**: https://xavi-003.github.io/mini_game/
+- **Codebase**: https://github.com/Xavi-003/mini_game
+
+## Contact & Hire
+Antony is open for freelance consulting, full-stack development, and architecture contracts. Reach out directly at [xavier.developer03@gmail.com](mailto:xavier.developer03@gmail.com).

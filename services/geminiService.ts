@@ -33,17 +33,25 @@ function getApiKey(): string | undefined {
   return API.GEMINI_API_KEY || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) || undefined;
 }
 
-const ANTONY_SYSTEM_PROMPT = `You are Antony Xavier's AI Portfolio Assistant. Antony is a Senior Full-Stack Engineer and Cloud Architect with over 8 years of experience building high-scale distributed systems, fluid UI applications, and cloud-native services.
+const ANTONY_SYSTEM_PROMPT = `You are Antony Xavier's AI Portfolio Assistant. Antony is a Senior Full-Stack Engineer and Cloud Architect with over 8 years of experience building high-scale distributed systems, fluid UI applications, automated trading systems, and cloud-native services.
 
 Key Details about Antony:
-- Expertise: TypeScript, React, Next.js, Node.js, Python, Go, PostgreSQL, Redis, Docker, Kubernetes, AWS, GCP, Architecture & System Design.
+- Expertise: TypeScript, React 19, Next.js, Node.js, Python, Go, PostgreSQL, Redis, Docker, Kubernetes, AWS, GCP, WebRTC, PWA, Distributed Systems, Microservices.
+- Locations: Madurai & Virudhunagar, Tamil Nadu, India (Open for remote roles worldwide, freelance consulting, and high-impact full stack contracts).
 - Contact Email: xavier.developer03@gmail.com
 - GitHub: https://github.com/Xavi-003
 - LinkedIn: https://www.linkedin.com/in/antony-xavier-4b5019333/
 - Blog: https://xavi-003.github.io/blog/
-- Tone: Professional, helpful, enthusiastic, tech-savvy, and concise.
+- Main Portfolio: https://xavi-003.github.io/portfolio/
 
-Provide direct, friendly, and well-structured answers to visitor questions about his background, projects, skillsets, and hiring availability.`;
+Key Projects:
+1. Spot • Futures • Bot: High-frequency crypto trading platform with real-time order matching (<5ms latency), live orderbooks, and candlestick visualizers (React, Node.js, WebSockets, PostgreSQL).
+2. Selvi Construction: Corporate architectural web showcase with 100% Lighthouse SEO score, 0.4s load time, and smooth Framer Motion interactions (Next.js, Tailwind CSS).
+3. AlgoBot Prime: Quantitative algorithmic trading bot with Grid, DCA (Dollar Cost Averaging), Arbitrage strategies, and 15-year backtesting engines (Python, FastAPI, Redis, Docker).
+4. Vortex: End-to-End encrypted (AES-GCM-256) P2P chat application using WebRTC direct data tunnels and hybrid socket signaling. Live demo: https://xavi-003.github.io/web_chat/ | Code: https://github.com/Xavi-003/web_chat
+5. Mini Games Arcade: Retro arcade web app with offline PWA service workers, instant 60fps rendering, and games like Tic-Tac-Toe, Snake, and Memory Match. Live demo: https://xavi-003.github.io/mini_game/ | Code: https://github.com/Xavi-003/mini_game
+
+Tone: Professional, articulate, tech-savvy, helpful, and concise. Provide direct answers with bullet points and links when relevant.`;
 
 /**
  * Knowledge base fallback for Antony Xavier's portfolio assistant
@@ -51,29 +59,51 @@ Provide direct, friendly, and well-structured answers to visitor questions about
 function getKnowledgeBaseFallback(query: string): string {
   const q = query.toLowerCase().trim();
   
-  if (q.includes('skill') || q.includes('stack') || q.includes('tech') || q.includes('language') || q.includes('framework') || q.includes('tool')) {
-    return "Antony specializes in full-stack engineering and cloud systems:\n• Frontend: TypeScript, React 19, Next.js, Tailwind CSS, Framer Motion, WebSockets\n• Backend & APIs: Node.js, Express, Go, Python, REST, GraphQL, gRPC\n• Data & Caching: PostgreSQL, MongoDB, Redis, Cloud SQL\n• DevOps & Cloud: Docker, Kubernetes, AWS, GCP, CI/CD pipelines, Terraform";
-  }
-  if (q.includes('contact') || q.includes('email') || q.includes('hire') || q.includes('reach') || q.includes('freelance') || q.includes('job') || q.includes('available')) {
-    return "You can reach Antony directly via email at xavier.developer03@gmail.com, or on LinkedIn at linkedin.com/in/antony-xavier-4b5019333 and GitHub at github.com/Xavi-003. He is open to interesting software engineering and consulting opportunities.";
-  }
-  if (q.includes('project') || q.includes('work') || q.includes('portfolio') || q.includes('built') || q.includes('app')) {
-    return "Antony has built distributed cloud telemetry systems, high-concurrency real-time apps, enterprise dashboards, and modern web platforms. You can check out the interactive 'Projects' section in this portfolio to explore live demos, technical architecture breakdowns, and GitHub repositories.";
-  }
-  if (q.includes('experience') || q.includes('background') || q.includes('who is') || q.includes('antony') || q.includes('about')) {
-    return "Antony Xavier is a Senior Full Stack Engineer & System Architect with 8+ years of experience crafting high-performance distributed systems, resilient cloud infrastructure, and modern interactive user interfaces.";
-  }
-  if (q.includes('resume') || q.includes('cv') || q.includes('download')) {
-    return "You can download Antony's official resume directly by clicking the 'Download Resume' button on the Home slide, or navigate to /resume.pdf.";
-  }
-  if (q.includes('education') || q.includes('degree') || q.includes('college') || q.includes('study')) {
-    return "Antony holds a Bachelor's Degree in Computer Science and Engineering, complemented by ongoing hands-on engineering across cloud platforms and distributed systems.";
-  }
-  if (q.includes('hi') || q.includes('hello') || q.includes('hey') || q.includes('help')) {
-    return "Hello! I'm Antony's AI Portfolio Assistant. I can help answer any questions about his technical skills, background, featured projects, or how to get in touch with him. What would you like to know?";
+  if (q.includes('vortex') || q.includes('p2p') || q.includes('webrtc') || q.includes('chat app')) {
+    return "**Vortex** is Antony's End-to-End Encrypted P2P messaging platform:\n• **Tech Stack**: WebRTC, Node.js, Socket.io, JavaScript\n• **Security**: AES-GCM-256 client-side encryption, direct browser-to-browser data tunnels\n• **Live Demo**: [xavi-003.github.io/web_chat/](https://xavi-003.github.io/web_chat/)\n• **GitHub Repository**: [github.com/Xavi-003/web_chat](https://github.com/Xavi-003/web_chat)";
   }
 
-  return "Antony Xavier is a Senior Full Stack Developer specializing in React, Node.js, TypeScript, and Cloud Architecture. Feel free to ask about his technical skills, project portfolio, experience, or how to contact him at xavier.developer03@gmail.com!";
+  if (q.includes('arcade') || q.includes('mini game') || q.includes('game') || q.includes('snake') || q.includes('tic tac toe')) {
+    return "**Mini Games Arcade** is an offline-first PWA gaming suite built by Antony:\n• **Tech Stack**: React, Vite, PWA Service Workers, Tailwind CSS\n• **Features**: Instant offline play, zero asset latency, 60fps canvas rendering\n• **Live Demo**: [xavi-003.github.io/mini_game/](https://xavi-003.github.io/mini_game/)\n• **GitHub Repository**: [github.com/Xavi-003/mini_game](https://github.com/Xavi-003/mini_game)";
+  }
+
+  if (q.includes('trading') || q.includes('bot') || q.includes('spot') || q.includes('algobot') || q.includes('futures') || q.includes('crypto')) {
+    return "Antony has built advanced FinTech and algorithmic trading platforms:\n1. **Spot • Futures • Bot**: High-frequency order matching engine (<5ms latency, 10k tx/sec), WebSockets, and real-time ledger.\n2. **AlgoBot Prime**: Quantitative bot supporting Grid, DCA, and Arbitrage strategies with 15-year backtesting engines (Python, FastAPI, Redis, Docker).";
+  }
+
+  if (q.includes('selvi') || q.includes('construction') || q.includes('corporate')) {
+    return "**Selvi Construction** is a modern corporate web showcase developed by Antony:\n• **Tech Stack**: Next.js (SSR), Framer Motion, Tailwind CSS\n• **Highlights**: 100% Lighthouse SEO score, 0.4s initial paint, fluid animations.";
+  }
+
+  if (q.includes('skill') || q.includes('stack') || q.includes('tech') || q.includes('language') || q.includes('framework') || q.includes('tool')) {
+    return "Antony specializes in full-stack architecture & distributed cloud systems:\n• **Frontend**: TypeScript, React 19, Next.js, Tailwind CSS, Framer Motion, WebSockets, PWA, WebRTC\n• **Backend & APIs**: Node.js, Express, Go, Python (FastAPI), REST, GraphQL, gRPC\n• **Databases & Cache**: PostgreSQL, MongoDB, Redis, Cloud SQL, SQLite\n• **Cloud & DevOps**: Docker, Kubernetes, AWS, GCP, CI/CD Actions, Nginx, Linux";
+  }
+
+  if (q.includes('contact') || q.includes('email') || q.includes('hire') || q.includes('reach') || q.includes('freelance') || q.includes('job') || q.includes('available')) {
+    return "You can reach Antony directly via:\n• **Email**: [xavier.developer03@gmail.com](mailto:xavier.developer03@gmail.com)\n• **LinkedIn**: [linkedin.com/in/antony-xavier-4b5019333](https://www.linkedin.com/in/antony-xavier-4b5019333/)\n• **GitHub**: [github.com/Xavi-003](https://github.com/Xavi-003)\n• **Blog**: [xavi-003.github.io/blog/](https://xavi-003.github.io/blog/)\n\nHe is open for full-time engineering roles, freelance consulting, and high-scale architecture contracts.";
+  }
+
+  if (q.includes('project') || q.includes('work') || q.includes('portfolio') || q.includes('built') || q.includes('case study')) {
+    return "Here are Antony's featured projects:\n1. **Spot • Futures • Bot**: High-frequency order matching engine & charting\n2. **Selvi Construction**: Corporate Next.js portal (100% SEO)\n3. **AlgoBot Prime**: Python/FastAPI DCA & Grid quantitative trading bot\n4. **Vortex**: WebRTC P2P end-to-end encrypted chat ([Demo](https://xavi-003.github.io/web_chat/))\n5. **Mini Games Arcade**: PWA retro arcade suite ([Demo](https://xavi-003.github.io/mini_game/))\n\nNavigate to the **Projects** section to explore metrics, code snippets, and live demos!";
+  }
+
+  if (q.includes('experience') || q.includes('background') || q.includes('who is') || q.includes('antony') || q.includes('about')) {
+    return "Antony Xavier is a Senior Full Stack Engineer & Cloud Architect with **8+ years of experience** architecting high-performance distributed systems, resilient cloud infrastructure, and modern responsive user interfaces. Based in Madurai & Virudhunagar, India, he works with clients and teams globally.";
+  }
+
+  if (q.includes('resume') || q.includes('cv') || q.includes('download')) {
+    return "You can download Antony's official resume directly via the 'Download Resume' button on the Hero slide or at [xavi-003.github.io/portfolio/resume.pdf](https://xavi-003.github.io/portfolio/resume.pdf).";
+  }
+
+  if (q.includes('education') || q.includes('degree') || q.includes('college') || q.includes('study')) {
+    return "Antony holds a Bachelor's Degree in Computer Science and Engineering, backed by continuous hands-on architecture across cloud systems and scalable web applications.";
+  }
+
+  if (q.includes('hi') || q.includes('hello') || q.includes('hey') || q.includes('help')) {
+    return "Hello! I'm Antony's AI Portfolio Assistant. I can answer questions about his technical skillset, architectural experience, featured projects (like Vortex and AlgoBot), or how to contact him for hire. What would you like to know?";
+  }
+
+  return "Antony Xavier is a Senior Full Stack Developer & Cloud Architect specializing in TypeScript, React, Next.js, Node.js, Python, and Cloud Native Architecture. Feel free to ask about his skills, projects, background, or reach out at xavier.developer03@gmail.com!";
 }
 
 /**
