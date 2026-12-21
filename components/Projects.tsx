@@ -985,7 +985,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       )}
 
       {/* Main Card Element - clean flex column so visual & info never overlap or clip */}
-      <div
+      <article
         ref={borderRef}
         style={{
           '--glow-color': theme.glow,
@@ -1059,7 +1059,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
             ))}
           </div>
         </div>
-      </div>
+      </article>
     </div>
   );
 });
