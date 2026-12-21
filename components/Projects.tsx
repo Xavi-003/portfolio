@@ -1,5 +1,4 @@
 import React, { useState, useRef, MouseEvent, useEffect, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Project } from '../types';
 import { ExternalLink, Github, X, ArrowUpRight, Code2, Layers, ChevronLeft, ChevronRight, TrendingUp, Terminal, Cpu, Lock, Play, Pause, Activity } from 'lucide-react';
 
@@ -508,16 +507,14 @@ const BotVisual = React.memo(() => {
       <div className="flex-1 bg-black/40 border border-cyan-950/30 rounded p-1.5 flex flex-col gap-1 overflow-hidden">
         <div className="text-cyan-600/80 text-[6px] uppercase tracking-wider mb-0.5 border-b border-cyan-950/10 pb-0.5">Terminal Output Logs</div>
         {logs.map((log, idx) => (
-          <motion.div
+          <div
             key={idx}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className={`truncate font-mono tracking-tight leading-normal ${
+            className={`msg-in truncate font-mono tracking-tight leading-normal ${
               log.includes('filled') || log.includes('PnL') ? 'text-emerald-400' : 'text-cyan-400/80'
             }`}
           >
             {log}
-          </motion.div>
+          </div>
         ))}
         {/* Blinking Cursor */}
         <div className="flex items-center gap-0.5 mt-0.5">
@@ -528,17 +525,13 @@ const BotVisual = React.memo(() => {
 
       {/* Running graph at the bottom */}
       <div className="mt-2 h-8 flex items-end gap-0.5 px-1 bg-cyan-950/5 border-t border-cyan-950/20 pt-1 shrink-0 justify-between">
-        {barKeyframes.map((scaleY, i) => (
-          <motion.div
+        {barKeyframes.map((_, i) => (
+          <div
             key={i}
-            className="w-full h-full bg-cyan-500/30 rounded-t-sm"
-            style={{ transformOrigin: "bottom", willChange: "transform" }}
-            animate={{ scaleY }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: i * 0.08
+            className="eq-bar w-full h-full bg-cyan-500/35 rounded-t-sm"
+            style={{
+              animationDuration: `${1.1 + (i % 5) * 0.22}s`,
+              animationDelay: `${i * 0.08}s`,
             }}
           />
         ))}
@@ -609,11 +602,7 @@ const ChatVisual = React.memo(() => {
           <span>PEER_A</span>
         </div>
         <div className="flex-1 border-t border-dashed border-emerald-500/30 mx-3 relative flex items-center justify-center">
-          <motion.div
-            className="w-1 h-1 rounded-full bg-emerald-400 absolute"
-            animate={{ x: [-25, 25] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          />
+          <div className="packet-slide w-1 h-1 rounded-full bg-emerald-400 absolute" />
         </div>
         <div className="flex items-center gap-1">
           <span>PEER_B</span>
@@ -644,17 +633,12 @@ const ChatVisual = React.memo(() => {
         </div>
         <div className="flex items-center gap-0.5 h-3">
           {[...Array(9)].map((_, i) => (
-            <motion.div
+            <div
               key={i}
-              className="w-[1.2px] bg-emerald-400 rounded-full"
-              style={{ height: '100%' }}
-              animate={{
-                scaleY: [0.2, 1, 0.2]
-              }}
-              transition={{
-                duration: 0.8 + (i * 0.1),
-                repeat: Infinity,
-                ease: 'easeInOut'
+              className="eq-bar w-[1.2px] h-full bg-emerald-400 rounded-full"
+              style={{
+                animationDuration: `${0.8 + i * 0.1}s`,
+                animationDelay: `${i * 0.07}s`,
               }}
             />
           ))}
@@ -733,7 +717,7 @@ const GameVisual = React.memo(() => {
         <div className="w-28 h-28 relative bg-[#07010a] border border-fuchsia-950/40 rounded flex flex-col justify-between overflow-hidden">
           {obstacles.map((obs, idx) => (
             obs.y >= 0 && obs.y < 10 && (
-              <motion.div
+              <div
                 key={idx}
                 className="w-2 h-2 rounded bg-rose-500 absolute border border-rose-400 shadow-[0_0_6px_rgba(239,68,68,0.7)]"
                 style={{
@@ -833,6 +817,7 @@ interface ProjectCardProps {
 const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, onCenterClick, isActive, position, slideOffset = 380 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const borderRef = useRef<HTMLDivElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
   const rectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const moveFrameId = useRef<number | null>(null);
   const [inView, setInView] = useState(project.id === 1);
@@ -850,18 +835,6 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
     return () => observer.disconnect();
   }, [position]);
 
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const mouseXSpring = useSpring(x, { stiffness: 200, damping: 25 });
-  const mouseYSpring = useSpring(y, { stiffness: 200, damping: 25 });
-
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["5deg", "-5deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-5deg", "5deg"]);
-
-  const spotlightX = useTransform(x, [-0.5, 0.5], [-200, 200]);
-  const spotlightY = useTransform(y, [-0.5, 0.5], [-225, 225]);
-
   const theme = useMemo(() => {
     return projectThemes[project.id as keyof typeof projectThemes] || {
       glow: 'rgba(124, 58, 237, 0.45)',
@@ -870,6 +843,23 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       radial: 'rgba(124, 58, 237, 0.2)'
     };
   }, [project.id]);
+
+  const positionTransform = useMemo(() => {
+    if (position === 'center') return 'translate3d(0px, 0px, 0px) scale(1)';
+    if (position === 'left') return `translate3d(-${slideOffset}px, 0px, 0px) scale(0.85)`;
+    if (position === 'right') return `translate3d(${slideOffset}px, 0px, 0px) scale(0.85)`;
+    if (position === 'hidden') return 'translate3d(0px, 0px, 0px) scale(0.5)';
+    return 'translate3d(0px, 0px, 0px) scale(1)';
+  }, [position, slideOffset]);
+
+  const positionStyle = useMemo<React.CSSProperties>(() => ({
+    position: position === 'static' ? 'relative' : 'absolute',
+    transform: positionTransform,
+    opacity: position === 'hidden' ? 0 : (position === 'left' || position === 'right' ? 0.45 : 1),
+    zIndex: position === 'center' ? 30 : (position === 'left' || position === 'right' ? 20 : 10),
+    transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease',
+    willChange: position === 'static' ? undefined : 'transform, opacity',
+  }), [position, positionTransform]);
 
   const handleMouseEnter = useCallback(() => {
     if (ref.current) {
@@ -884,7 +874,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
   }, []);
 
   const handleMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    if (!isActive) return;
+    if (!isActive || position === 'static') return;
 
     if (!rectRef.current) {
       if (ref.current) {
@@ -912,18 +902,22 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       moveFrameId.current = null;
       const mouseX = (clientX - left) / width - 0.5;
       const mouseY = (clientY - top) / height - 0.5;
-      x.set(mouseX);
-      y.set(mouseY);
 
-      // Update CSS properties directly on the border element (non-inheriting) to avoid subtree style recalc
+      // Apply 3D tilt directly on the card border element via GPU transform
       if (borderRef.current) {
+        const rotX = -mouseY * 10;
+        const rotY = mouseX * 10;
+        borderRef.current.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
         const px = ((clientX - left) / width) * 100;
         const py = ((clientY - top) / height) * 100;
         borderRef.current.style.setProperty('--mouse-x', `${px}%`);
         borderRef.current.style.setProperty('--mouse-y', `${py}%`);
       }
+      if (spotlightRef.current) {
+        spotlightRef.current.style.transform = `translate3d(${(mouseX * 400).toFixed(1)}px, ${(mouseY * 450).toFixed(1)}px, 0)`;
+      }
     });
-  }, [isActive, x, y]);
+  }, [isActive, position]);
 
   const handleMouseLeave = useCallback(() => {
     if (moveFrameId.current !== null) {
@@ -931,9 +925,13 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       moveFrameId.current = null;
     }
     rectRef.current = null;
-    x.set(0);
-    y.set(0);
-  }, [x, y]);
+    if (borderRef.current) {
+      borderRef.current.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+    }
+    if (spotlightRef.current) {
+      spotlightRef.current.style.transform = 'translate3d(0px, 0px, 0px)';
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -942,14 +940,6 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       }
     };
   }, []);
-
-  const variants = useMemo(() => ({
-    center: { x: 0, scale: 1, opacity: 1, zIndex: 30 },
-    left: { x: -slideOffset, scale: 0.85, opacity: 0.45, zIndex: 20 },
-    right: { x: slideOffset, scale: 0.85, opacity: 0.45, zIndex: 20 },
-    hidden: { x: 0, scale: 0.5, opacity: 0, zIndex: 10 },
-    static: { x: 0, scale: 1, opacity: 1, zIndex: 10 }
-  }), [slideOffset]);
 
   const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -960,47 +950,26 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
   };
 
   return (
-    <motion.div
+    <div
       ref={ref}
       role="button"
       tabIndex={position === 'hidden' ? -1 : 0}
       aria-label={`Inspect ${project.title} project details`}
-      {...(position !== 'static' ? { layoutId: `card-container-${project.id}` } : {})}
-      initial="hidden"
-      animate={position}
-      variants={variants}
-      transition={{ duration: 0.5, type: "spring", bounce: 0.15, stiffness: 200, damping: 25 }}
       onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={isActive ? onClick : onCenterClick}
       onKeyDown={handleCardKeyDown}
-      style={{
-        rotateX: isActive ? rotateX : 0,
-        rotateY: isActive ? rotateY : 0,
-        transformStyle: "preserve-3d",
-        willChange: 'transform',
-        position: position === 'static' ? 'relative' : 'absolute',
-        '--glow-color': theme.glow
-      } as React.CSSProperties}
-      className="w-full max-w-md cursor-pointer perspective-1000 mx-auto"
+      style={positionStyle}
+      className="w-full max-w-md cursor-pointer mx-auto"
     >
       {/* Ambient backdrop glow (pure radial gradient, no CSS blur filter) */}
       {isActive && position !== 'static' && (
-        <motion.div
-          className="absolute -inset-12 rounded-[3rem] pointer-events-none -z-10"
+        <div
+          aria-hidden="true"
+          className="glow-breathe absolute -inset-12 rounded-[3rem] pointer-events-none -z-10"
           style={{
             background: `radial-gradient(circle, ${theme.glow} 0%, transparent 70%)`,
-            willChange: 'transform, opacity',
-          }}
-          animate={{
-            scale: [0.95, 1.08, 0.95],
-            opacity: [0.18, 0.28, 0.18]
-          }}
-          transition={{
-            duration: 5,
-            repeat: Infinity,
-            ease: "easeInOut"
           }}
         />
       )}
@@ -1008,30 +977,26 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       {/* Main Card Element */}
       <div
         ref={borderRef}
-        style={{ '--glow-color': theme.glow } as React.CSSProperties}
-        className="project-card-border relative min-h-[420px] sm:h-[450px] w-full rounded-3xl bg-[#0f0518] border border-white/10 overflow-hidden shadow-2xl transition-colors duration-500 group"
+        style={{
+          '--glow-color': theme.glow,
+          transition: 'transform 0.18s ease-out',
+          transformStyle: 'preserve-3d',
+        } as React.CSSProperties}
+        className="project-card-border relative min-h-[420px] sm:h-[450px] w-full rounded-3xl bg-[#0f0518] border border-white/10 overflow-hidden shadow-2xl group"
       >
 
         {/* Hover Radial Spotlight on GPU layer */}
         {isActive && (
           <div className="absolute inset-0 pointer-events-none z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center overflow-hidden">
-            <motion.div
+            <div
+              ref={spotlightRef}
               className="w-[400px] h-[400px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.08)_0%,transparent_60%)] shrink-0"
-              style={{
-                x: spotlightX,
-                y: spotlightY,
-                willChange: "transform",
-              }}
             />
           </div>
         )}
 
         {/* Visual Content Block */}
-        <motion.div
-          {...(position !== 'static' ? { layoutId: `card-image-wrapper-${project.id}` } : {})}
-          className="h-[60%] w-full overflow-hidden relative z-10 bg-black"
-          style={{ transform: "translateZ(20px)", willChange: 'transform' }}
-        >
+        <div className="h-[60%] w-full overflow-hidden relative z-10 bg-black">
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0f0518] z-20" />
 
           {/* Render active simulation animations only when active (desktop) or in view (mobile) */}
@@ -1054,30 +1019,25 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
           )}
 
           <div className="absolute inset-0 bg-neon-violet/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-        </motion.div>
+        </div>
 
         {/* Card Info Section */}
-        <div className="absolute bottom-0 left-0 w-full p-4 md:p-8 z-30 transform translate-z-10 flex flex-col justify-end h-[45%] md:h-[40%]">
+        <div className="absolute bottom-0 left-0 w-full p-4 md:p-8 z-30 flex flex-col justify-end h-[45%] md:h-[40%]">
           <div className="flex justify-between items-start mb-2">
             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
               <Layers size={12} className={theme.text} />
               <span className={`text-[10px] font-mono uppercase tracking-wider ${theme.text}`}>{project.category}</span>
             </div>
             {isActive && (
-              <motion.div
-                className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center opacity-0 group-hover:opacity-100 -translate-y-2 group-hover:translate-y-0 transition-all duration-300 shadow-[0_0_15px_rgba(255,255,255,0.4)]"
-              >
+              <div className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center opacity-0 group-hover:opacity-100 -translate-y-2 group-hover:translate-y-0 transition-all duration-300 shadow-[0_0_15px_rgba(255,255,255,0.4)]">
                 <ArrowUpRight size={16} />
-              </motion.div>
+              </div>
             )}
           </div>
 
-          <motion.h3
-            {...(position !== 'static' ? { layoutId: `card-title-${project.id}` } : {})}
-            className="text-xl font-display font-bold text-white mb-2 transition-all"
-          >
+          <h3 className="text-xl font-display font-bold text-white mb-2 transition-all">
             {project.title}
-          </motion.h3>
+          </h3>
 
           <p className="text-gray-400 line-clamp-2 text-xs leading-relaxed mb-3 transition-colors">
             {project.description}
@@ -1090,7 +1050,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 });
 
@@ -1182,21 +1142,12 @@ const Projects: React.FC = () => {
     <section className="w-full min-h-dvh lg:h-dvh flex flex-col items-center justify-center px-4 pt-20 pb-28 lg:py-0 relative z-10 overflow-x-clip select-none">
       <div className="w-full max-w-7xl flex flex-col items-center">
         <div className="mb-6 md:mb-8 relative text-center">
-          <motion.h2
-            initial={{ y: -20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            className="text-5xl md:text-7xl font-display font-bold mb-3 text-white"
-          >
+          <h2 className="text-5xl md:text-7xl font-display font-bold mb-3 text-white">
             Selected <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon-violet to-neon-fuchsia">Works</span>
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="text-indigo-200/60 font-mono text-sm tracking-widest"
-          >
+          </h2>
+          <p className="text-indigo-200/60 font-mono text-sm tracking-widest">
             {"// Swipe or click center card to explore details"}
-          </motion.p>
+          </p>
         </div>
 
         {/* Desktop Slider */}
@@ -1284,241 +1235,186 @@ const Projects: React.FC = () => {
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        {selectedId && activeTheme && (
+      {selectedId && activeTheme && (
+        <div
+          key={`modal-${selectedId}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`project-modal-title-${selectedId}`}
+          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 md:p-8"
+        >
+          {/* Backdrop */}
           <div
-            key={`modal-${selectedId}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`project-modal-title-${selectedId}`}
-            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 md:p-8"
-          >
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              onClick={() => setSelectedId(null)}
-              className="absolute inset-0 bg-[#05010a]/95 md:backdrop-blur-md"
-            />
+            onClick={() => setSelectedId(null)}
+            className="modal-backdrop-in absolute inset-0 bg-[#05010a]/95 md:backdrop-blur-md"
+          />
 
-            {/* Modal Container */}
-            <motion.div
-              layoutId={`card-container-${selectedId}`}
-              initial={{ scale: 0.85, opacity: 0, rotateX: 8 }}
-              animate={{ scale: 1, opacity: 1, rotateX: 0 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{
-                type: 'spring',
-                stiffness: 280,
-                damping: 28
-              }}
-              className="w-full max-w-6xl bg-[#0f0518] rounded-[2rem] overflow-hidden border border-white/10 relative shadow-[0_0_80px_rgba(124,58,237,0.3)] flex flex-col lg:flex-row max-h-[90dvh] z-50 ring-1 ring-white/10"
-              style={{ willChange: 'transform, opacity' }}
+          {/* Modal Container */}
+          <div className="modal-dialog-in w-full max-w-6xl bg-[#0f0518] rounded-[2rem] overflow-hidden border border-white/10 relative shadow-[0_0_80px_rgba(124,58,237,0.3)] flex flex-col lg:flex-row max-h-[90dvh] z-50 ring-1 ring-white/10">
+            {/* Close Button */}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setSelectedId(null); }}
+              aria-label="Close project details"
+              className="absolute top-4 right-4 z-40 w-11 h-11 flex items-center justify-center bg-black/70 text-white rounded-full hover:bg-white hover:text-black transition-colors border border-white/20 group cursor-pointer"
             >
-              {/* Close Button */}
-              <motion.button
-                ref={closeButtonRef}
-                type="button"
-                initial={{ scale: 0, rotate: -180 }}
-                animate={{ scale: 1, rotate: 0 }}
-                exit={{ scale: 0, rotate: 180 }}
-                transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 20 }}
-                onClick={(e) => { e.stopPropagation(); setSelectedId(null); }}
-                aria-label="Close project details"
-                className="absolute top-4 right-4 z-40 w-11 h-11 flex items-center justify-center bg-black/70 text-white rounded-full hover:bg-white hover:text-black transition-colors border border-white/20 group cursor-pointer"
-              >
-                <X size={20} aria-hidden="true" className="group-hover:rotate-90 transition-transform duration-300" />
-              </motion.button>
+              <X size={20} aria-hidden="true" className="group-hover:rotate-90 transition-transform duration-300" />
+            </button>
 
-              {(() => {
-                const project = projects.find(p => p.id === selectedId)!;
+            {(() => {
+              const project = projects.find(p => p.id === selectedId)!;
 
-                const containerVariants = {
-                  hidden: { opacity: 0 },
-                  visible: {
-                    opacity: 1,
-                    transition: { staggerChildren: 0.08, delayChildren: 0.1 }
-                  }
-                };
+              return (
+                <>
+                  {/* Left: Simulation/Visual Panel */}
+                  <div className="w-full lg:w-7/12 h-56 lg:h-auto relative overflow-hidden bg-black shrink-0">
+                    <div className="w-full h-full">
+                      {project.id === 1 ? (
+                        <TradingChartVisual />
+                      ) : project.id === 2 ? (
+                        <CorporateMockupVisual />
+                      ) : project.id === 3 ? (
+                        <BotVisual />
+                      ) : project.id === 4 ? (
+                        <ChatVisual />
+                      ) : project.id === 5 ? (
+                        <GameVisual />
+                      ) : (
+                        <div className="w-full h-full bg-black" />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0f0518] via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0f0518] z-20 pointer-events-none" />
+                    </div>
+                  </div>
 
-                const itemVariants = {
-                  hidden: { y: 15, opacity: 0 },
-                  visible: {
-                    y: 0,
-                    opacity: 1,
-                    transition: { type: 'spring' as const, stiffness: 280, damping: 25 }
-                  }
-                };
+                  {/* Right: Technical Specification Panel */}
+                  <div className="w-full lg:w-5/12 p-6 sm:p-8 lg:p-10 flex flex-col relative bg-[#0f0518] overflow-y-auto custom-scrollbar">
+                    {/* Meta Category and Tags */}
+                    <div className="flex items-center gap-2 mb-4 shrink-0">
+                      <div className="p-2 rounded-lg bg-white/5 border border-white/10">
+                        <Code2 size={16} className={activeTheme.text} />
+                      </div>
+                      <span className={`font-mono text-xs tracking-widest uppercase font-bold ${activeTheme.text}`}>{project.category}</span>
+                    </div>
 
-                return (
-                  <>
-                    {/* Left: Simulation/Visual Panel */}
-                    <motion.div
-                      className="w-full lg:w-7/12 h-56 lg:h-auto relative overflow-hidden bg-black shrink-0"
-                      initial={{ x: -60, opacity: 0 }}
-                      animate={{ x: 0, opacity: 1 }}
-                      transition={{ delay: 0.05, type: 'spring', stiffness: 200, damping: 25 }}
+                    {/* Modal Project Title */}
+                    <h2
+                      id={`project-modal-title-${project.id}`}
+                      className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 text-white leading-tight shrink-0"
                     >
-                      <motion.div
-                        layoutId={`card-image-wrapper-${project.id}`}
-                        className="w-full h-full"
-                      >
-                        {project.id === 1 ? (
-                          <TradingChartVisual />
-                        ) : project.id === 2 ? (
-                          <CorporateMockupVisual />
-                        ) : project.id === 3 ? (
-                          <BotVisual />
-                        ) : project.id === 4 ? (
-                          <ChatVisual />
-                        ) : project.id === 5 ? (
-                          <GameVisual />
-                        ) : (
-                          <div className="w-full h-full bg-black" />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0518] via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0f0518] z-20 pointer-events-none" />
-                      </motion.div>
-                    </motion.div>
+                      {project.title}
+                    </h2>
 
-                    {/* Right: Technical Specification Panel */}
-                    <motion.div
-                      className="w-full lg:w-5/12 p-6 sm:p-8 lg:p-10 flex flex-col relative bg-[#0f0518] overflow-y-auto custom-scrollbar"
-                      variants={containerVariants}
-                      initial="hidden"
-                      animate="visible"
+                    {/* Tab Selection Switcher */}
+                    <div
+                      role="tablist"
+                      aria-label="Project details tabs"
+                      className="flex border-b border-white/10 mb-5 font-mono text-[11px] shrink-0 overflow-x-auto"
                     >
-                      {/* Meta Category and Tags */}
-                      <motion.div className="flex items-center gap-2 mb-4 shrink-0" variants={itemVariants}>
-                        <div className="p-2 rounded-lg bg-white/5 border border-white/10">
-                          <Code2 size={16} className={activeTheme.text} />
-                        </div>
-                        <span className={`font-mono text-xs tracking-widest uppercase font-bold ${activeTheme.text}`}>{project.category}</span>
-                      </motion.div>
+                      {(['overview', 'architecture', 'code'] as const).map((tab) => (
+                        <button
+                          key={tab}
+                          type="button"
+                          role="tab"
+                          aria-selected={activeModalTab === tab}
+                          onClick={() => setActiveModalTab(tab)}
+                          className={`min-h-10 px-4 py-2 border-b-2 font-bold uppercase transition-colors -mb-[2px] cursor-pointer whitespace-nowrap ${
+                            activeModalTab === tab
+                              ? `border-white text-white`
+                              : 'border-transparent text-gray-400 hover:text-white'
+                          }`}
+                        >
+                          {tab}
+                        </button>
+                      ))}
+                    </div>
 
-                      {/* Modal Project Title */}
-                      <motion.h2
-                        id={`project-modal-title-${project.id}`}
-                        layoutId={`card-title-${project.id}`}
-                        className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 text-white leading-tight shrink-0"
-                        variants={itemVariants}
-                      >
-                        {project.title}
-                      </motion.h2>
-
-                      {/* Tab Selection Switcher */}
-                      <motion.div
-                        role="tablist"
-                        aria-label="Project details tabs"
-                        className="flex border-b border-white/10 mb-5 font-mono text-[11px] shrink-0 overflow-x-auto"
-                        variants={itemVariants}
-                      >
-                        {(['overview', 'architecture', 'code'] as const).map((tab) => (
-                          <button
-                            key={tab}
-                            type="button"
-                            role="tab"
-                            aria-selected={activeModalTab === tab}
-                            onClick={() => setActiveModalTab(tab)}
-                            className={`min-h-10 px-4 py-2 border-b-2 font-bold uppercase transition-colors -mb-[2px] cursor-pointer whitespace-nowrap ${
-                              activeModalTab === tab
-                                ? `border-white text-white`
-                                : 'border-transparent text-gray-400 hover:text-white'
-                            }`}
-                          >
-                            {tab}
-                          </button>
-                        ))}
-                      </motion.div>
-
-                      {/* Dynamic Tab Content rendering */}
-                      <motion.div className="flex-1 min-h-0 flex flex-col justify-start" variants={itemVariants}>
-                        {activeModalTab === 'overview' && (
-                          <div className="flex flex-col gap-5 text-left">
-                            <p className="text-indigo-100/85 leading-relaxed text-sm font-normal border-l border-white/20 pl-3">
-                              {project.description}
-                            </p>
-                            
-                            {/* Metrics spec grid */}
-                            <div>
-                              <h4 className="text-[9px] text-gray-500 uppercase tracking-widest mb-2.5 font-bold font-mono">Performance Specifications</h4>
-                              <div className="grid grid-cols-2 gap-2.5">
-                                {(projectMetrics[project.id as keyof typeof projectMetrics] || []).map((m, idx) => (
-                                  <div key={idx} className="p-2 rounded-xl bg-white/2 border border-white/5 flex flex-col">
-                                    <span className="text-[8px] text-gray-500 font-mono uppercase tracking-wide truncate">{m.label}</span>
-                                    <span className="text-xs font-bold text-white font-mono mt-0.5">{m.value}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {activeModalTab === 'architecture' && (
-                          <div className="flex flex-col gap-4 text-left">
-                            <h4 className="text-[9px] text-gray-500 uppercase tracking-widest font-bold font-mono">Technical Rationale</h4>
-                            <div className="flex flex-col gap-2.5 max-h-[220px] overflow-y-auto custom-scrollbar pr-1">
-                              {(projectArchitectureDetails[project.id as keyof typeof projectArchitectureDetails] || []).map((item, idx) => (
-                                <div key={idx} className="p-2.5 border border-white/5 rounded-xl bg-white/2">
-                                  <div className="flex items-center gap-1.5 mb-1 font-mono">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${activeTheme.bg}`} />
-                                    <span className="font-bold text-white text-[10px]">{item.tech}</span>
-                                  </div>
-                                  <p className="text-[9px] text-gray-400 leading-normal">{item.description}</p>
+                    {/* Dynamic Tab Content rendering */}
+                    <div className="flex-1 min-h-0 flex flex-col justify-start">
+                      {activeModalTab === 'overview' && (
+                        <div className="flex flex-col gap-5 text-left">
+                          <p className="text-indigo-100/85 leading-relaxed text-sm font-normal border-l border-white/20 pl-3">
+                            {project.description}
+                          </p>
+                          
+                          {/* Metrics spec grid */}
+                          <div>
+                            <h4 className="text-[9px] text-gray-500 uppercase tracking-widest mb-2.5 font-bold font-mono">Performance Specifications</h4>
+                            <div className="grid grid-cols-2 gap-2.5">
+                              {(projectMetrics[project.id as keyof typeof projectMetrics] || []).map((m, idx) => (
+                                <div key={idx} className="p-2 rounded-xl bg-white/2 border border-white/5 flex flex-col">
+                                  <span className="text-[8px] text-gray-500 font-mono uppercase tracking-wide truncate">{m.label}</span>
+                                  <span className="text-xs font-bold text-white font-mono mt-0.5">{m.value}</span>
                                 </div>
                               ))}
                             </div>
                           </div>
-                        )}
+                        </div>
+                      )}
 
-                        {activeModalTab === 'code' && (
-                          <div className="flex-1 min-h-0 flex flex-col gap-2 text-left">
-                            <div className="flex justify-between items-center bg-[#07020d] border border-white/10 px-3 py-1.5 rounded-t-lg text-[8px] text-gray-500 shrink-0 select-none">
-                              <div className="flex gap-1.5 items-center">
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#ff5f56]" />
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#ffbd2e]" />
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#27c93f]" />
-                                <span className="ml-2 font-mono text-gray-400">snippet.{project.id === 3 ? 'py' : 'ts'}</span>
+                      {activeModalTab === 'architecture' && (
+                        <div className="flex flex-col gap-4 text-left">
+                          <h4 className="text-[9px] text-gray-500 uppercase tracking-widest font-bold font-mono">Technical Rationale</h4>
+                          <div className="flex flex-col gap-2.5 max-h-[220px] overflow-y-auto custom-scrollbar pr-1">
+                            {(projectArchitectureDetails[project.id as keyof typeof projectArchitectureDetails] || []).map((item, idx) => (
+                              <div key={idx} className="p-2.5 border border-white/5 rounded-xl bg-white/2">
+                                <div className="flex items-center gap-1.5 mb-1 font-mono">
+                                  <span className={`w-1.5 h-1.5 rounded-full ${activeTheme.bg}`} />
+                                  <span className="font-bold text-white text-[10px]">{item.tech}</span>
+                                </div>
+                                <p className="text-[9px] text-gray-400 leading-normal">{item.description}</p>
                               </div>
-                              <span className="uppercase tracking-widest font-bold font-mono">READ_ONLY</span>
-                            </div>
-                            <div className="flex-1 bg-[#05010a] border-x border-b border-white/10 p-3 rounded-b-lg overflow-auto max-h-[190px] text-[9px] leading-relaxed text-cyan-200/90 custom-scrollbar select-text">
-                              <pre className="font-mono"><code>{projectCodeSnippets[project.id as keyof typeof projectCodeSnippets] || ''}</code></pre>
-                            </div>
+                            ))}
                           </div>
-                        )}
-                      </motion.div>
+                        </div>
+                      )}
 
-                      {/* Action buttons footer */}
-                      <motion.div className="flex flex-col sm:flex-row gap-3 mt-6 pt-4 border-t border-white/5 shrink-0" variants={itemVariants}>
-                        <a
-                          href={project.id === 4 ? "https://xavi-003.github.io/web_chat/" : project.id === 5 ? "https://xavi-003.github.io/mini_game/" : "#"}
-                          target={project.id === 4 || project.id === 5 ? "_blank" : "_self"}
-                          rel={project.id === 4 || project.id === 5 ? "noopener noreferrer" : ""}
-                          className={`flex-1 py-3 text-black rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all text-xs cursor-pointer bg-white hover:text-white hover:bg-transparent hover:ring-1 hover:ring-white`}
-                        >
-                          <ExternalLink size={14} /> 
-                          <span>Live Demo</span>
-                        </a>
-                        <a
-                          href={project.id === 4 ? "https://github.com/Xavi-003/web_chat" : project.id === 5 ? "https://github.com/Xavi-003/mini_game" : "#"}
-                          target={project.id === 4 || project.id === 5 ? "_blank" : "_self"}
-                          rel={project.id === 4 || project.id === 5 ? "noopener noreferrer" : ""}
-                          className="flex-1 py-3 border border-white/20 rounded-xl font-bold flex items-center justify-center gap-1.5 hover:bg-white/10 transition-colors text-white text-xs hover:border-white/40 cursor-pointer"
-                        >
-                          <Github size={14} /> 
-                          <span>Codebase</span>
-                        </a>
-                      </motion.div>
-                    </motion.div>
-                  </>
-                );
-              })()}
-            </motion.div>
+                      {activeModalTab === 'code' && (
+                        <div className="flex-1 min-h-0 flex flex-col gap-2 text-left">
+                          <div className="flex justify-between items-center bg-[#07020d] border border-white/10 px-3 py-1.5 rounded-t-lg text-[8px] text-gray-500 shrink-0 select-none">
+                            <div className="flex gap-1.5 items-center">
+                              <div className="w-1.5 h-1.5 rounded-full bg-[#ff5f56]" />
+                              <div className="w-1.5 h-1.5 rounded-full bg-[#ffbd2e]" />
+                              <div className="w-1.5 h-1.5 rounded-full bg-[#27c93f]" />
+                              <span className="ml-2 font-mono text-gray-400">snippet.{project.id === 3 ? 'py' : 'ts'}</span>
+                            </div>
+                            <span className="uppercase tracking-widest font-bold font-mono">READ_ONLY</span>
+                          </div>
+                          <div className="flex-1 bg-[#05010a] border-x border-b border-white/10 p-3 rounded-b-lg overflow-auto max-h-[190px] text-[9px] leading-relaxed text-cyan-200/90 custom-scrollbar select-text">
+                            <pre className="font-mono"><code>{projectCodeSnippets[project.id as keyof typeof projectCodeSnippets] || ''}</code></pre>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Action buttons footer */}
+                    <div className="flex flex-col sm:flex-row gap-3 mt-6 pt-4 border-t border-white/5 shrink-0">
+                      <a
+                        href={project.id === 4 ? "https://xavi-003.github.io/web_chat/" : project.id === 5 ? "https://xavi-003.github.io/mini_game/" : "#"}
+                        target={project.id === 4 || project.id === 5 ? "_blank" : "_self"}
+                        rel={project.id === 4 || project.id === 5 ? "noopener noreferrer" : ""}
+                        className="flex-1 py-3 text-black rounded-xl font-bold flex items-center justify-center gap-1.5 transition-colors text-xs cursor-pointer bg-white hover:text-white hover:bg-transparent hover:ring-1 hover:ring-white"
+                      >
+                        <ExternalLink size={14} /> 
+                        <span>Live Demo</span>
+                      </a>
+                      <a
+                        href={project.id === 4 ? "https://github.com/Xavi-003/web_chat" : project.id === 5 ? "https://github.com/Xavi-003/mini_game" : "#"}
+                        target={project.id === 4 || project.id === 5 ? "_blank" : "_self"}
+                        rel={project.id === 4 || project.id === 5 ? "noopener noreferrer" : ""}
+                        className="flex-1 py-3 border border-white/20 rounded-xl font-bold flex items-center justify-center gap-1.5 hover:bg-white/10 transition-colors text-white text-xs hover:border-white/40 cursor-pointer"
+                      >
+                        <Github size={14} /> 
+                        <span>Codebase</span>
+                      </a>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </section>
   );
 };

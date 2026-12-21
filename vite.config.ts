@@ -104,9 +104,6 @@ export default defineConfig(({ mode }) => {
             ) {
               return "react-vendor";
             }
-            if (id.includes("/node_modules/framer-motion/") || id.includes("/node_modules/motion-dom/") || id.includes("/node_modules/motion-utils/")) {
-              return "framer";
-            }
             if (id.includes("/node_modules/lucide-react/")) {
               return "icons";
             }

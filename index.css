@@ -254,6 +254,197 @@ p, li {
   }
 }
 
+@keyframes type-char-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes type-caret-flash {
+  0%, 99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.type-char {
+  position: relative;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: type-char-in 0.06s steps(1, end) backwards;
+  }
+}
+
+/* Moving typing caret attached to each letter (zero layout width, zero CLS) */
+.type-char-caret::after {
+  content: "";
+  position: absolute;
+  top: 0.06em;
+  bottom: 0.06em;
+  right: -0.06em;
+  width: clamp(4px, 0.45vw, 10px);
+  background: #b026ff;
+  box-shadow: 0 0 12px rgba(176, 38, 255, 0.85);
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .type-char-caret::after {
+    animation: type-caret-flash 0.045s linear;
+    animation-delay: inherit;
+  }
+
+  .final-caret {
+    animation:
+      type-char-in 0.01s steps(1, end) backwards,
+      cursor-blink 0.8s steps(2, start) infinite;
+  }
+}
+
+/* Pure CSS animations replacing remaining framer-motion usages */
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes code-swap-in {
+  from {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pipeline-sweep {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(400%, 0, 0); }
+}
+
+@keyframes progress-fill-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes eq-bar {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes packet-slide {
+  0%, 100% { transform: translate3d(-24px, 0, 0); }
+  50% { transform: translate3d(24px, 0, 0); }
+}
+
+@keyframes glow-breathe {
+  0%, 100% { transform: scale(0.96); opacity: 0.16; }
+  50% { transform: scale(1.06); opacity: 0.28; }
+}
+
+.panel-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: panel-enter 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.modal-backdrop-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: modal-backdrop-in 0.22s ease-out both;
+  }
+}
+
+.modal-dialog-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: modal-dialog-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.msg-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: msg-in 0.2s ease-out both;
+  }
+}
+
+.code-swap-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: code-swap-in 0.2s ease-out both;
+  }
+}
+
+.pipeline-sweep {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pipeline-sweep 3s linear infinite;
+  }
+}
+
+.progress-fill-x {
+  transform-origin: left;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: progress-fill-x 3s linear both;
+  }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: eq-bar 1.4s ease-in-out infinite;
+  }
+}
+
+.packet-slide {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: packet-slide 2s ease-in-out infinite;
+  }
+}
+
+.glow-breathe {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: glow-breathe 5s ease-in-out infinite;
+  }
+}
+
 .view-enter-up {
   @media (prefers-reduced-motion: no-preference) {
     animation: view-enter-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;

@@ -22,6 +22,9 @@ const LINE_TWO = "The Future";
 
 const getCharGradient = (index: number) => CHAR_GRADIENTS[index % CHAR_GRADIENTS.length];
 
+const CHAR_STEP_MS = 45;
+const TOTAL_CHARS = LINE_ONE.length + LINE_TWO.length;
+
 const HeroTitle: React.FC = () => {
   return (
     <div className="mb-4 sm:mb-6 flex flex-col justify-center items-center px-2 min-w-0 w-full">
@@ -30,21 +33,34 @@ const HeroTitle: React.FC = () => {
       >
         <span className="flex items-center justify-center flex-wrap">
           {LINE_ONE.split('').map((char, index) => (
-            <span key={index} className={`bg-clip-text text-transparent bg-gradient-to-r ${getCharGradient(index)}`}>
-              {char}
+            <span
+              key={index}
+              className="type-char type-char-caret inline-block"
+              style={{ animationDelay: `${index * CHAR_STEP_MS}ms` }}
+            >
+              <span className={`bg-clip-text text-transparent bg-gradient-to-r ${getCharGradient(index)}`}>
+                {char}
+              </span>
             </span>
           ))}
         </span>
 
         <span className="flex items-center justify-center flex-wrap mt-1 md:mt-2">
           {LINE_TWO.split('').map((char, index) => (
-            <span key={index} className={`bg-clip-text text-transparent bg-gradient-to-r ${getCharGradient(index + 12)}`}>
-              {char === ' ' ? '\u00A0' : char}
+            <span
+              key={index}
+              className="type-char type-char-caret inline-block"
+              style={{ animationDelay: `${(LINE_ONE.length + index) * CHAR_STEP_MS}ms` }}
+            >
+              <span className={`bg-clip-text text-transparent bg-gradient-to-r ${getCharGradient(index + 12)}`}>
+                {char === ' ' ? '\u00A0' : char}
+              </span>
             </span>
           ))}
           <span
             aria-hidden="true"
-            className="cursor-blink inline-block w-1.5 h-8 sm:h-10 md:w-3 md:h-16 bg-neon-purple ml-1 shadow-[0_0_12px_rgba(176,38,255,0.8)] align-middle shrink-0"
+            className="final-caret inline-block w-1.5 h-8 sm:h-10 md:w-3 md:h-16 bg-neon-purple ml-1 shadow-[0_0_12px_rgba(176,38,255,0.8)] align-middle shrink-0"
+            style={{ animationDelay: `${TOTAL_CHARS * CHAR_STEP_MS}ms` }}
           />
         </span>
       </h1>

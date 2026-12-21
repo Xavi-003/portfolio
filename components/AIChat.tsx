@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Bot, User, Sparkles, Loader2, Zap, Key } from 'lucide-react';
 import { Message } from '../types';
 import { sendMessageToGemini } from '../services/geminiService';
@@ -56,11 +55,8 @@ const AIChat: React.FC = () => {
 
     return (
         <section className="min-h-dvh lg:h-dvh w-full flex items-center justify-center px-3 sm:px-4 pt-20 pb-28 lg:py-0 relative z-10">
-            <motion.div
-                initial={{ opacity: 0, scale: 0.97, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-                className="w-full max-w-3xl glass-panel rounded-3xl overflow-hidden flex flex-col h-[min(calc(100dvh-12.5rem),620px)] shadow-[0_0_60px_-20px_rgba(124,58,237,0.4)]"
+            <div
+                className="panel-enter w-full max-w-3xl glass-panel rounded-3xl overflow-hidden flex flex-col h-[min(calc(100dvh-12.5rem),620px)] shadow-[0_0_60px_-20px_rgba(124,58,237,0.4)]"
             >
                 {/* Header */}
                 <div className="p-4 sm:p-6 border-b border-white/10 bg-[#0a0015]/92 flex items-center justify-between gap-2 md:backdrop-blur-md">
@@ -100,39 +96,33 @@ const AIChat: React.FC = () => {
                 </div>
 
                 {/* API Key Panel */}
-                <AnimatePresence>
-                    {showKeyInput && (
-                        <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="bg-[#0e041c] border-b border-white/10 p-4 overflow-hidden flex flex-col gap-2 shrink-0 text-left"
-                        >
-                            <label htmlFor="gemini-api-key" className="text-xs text-gray-300 font-mono">
-                                Provide an optional Gemini API Key (saved locally in your browser) to run Antony's chatbot under your own API quota:
-                            </label>
-                            <div className="flex gap-2">
-                                <input
-                                    id="gemini-api-key"
-                                    type="password"
-                                    aria-label="Gemini API Key"
-                                    placeholder="Enter Gemini API Key..."
-                                    value={apiKey}
-                                    onChange={(e) => setApiKey(e.target.value)}
-                                    className="flex-1 min-w-0 min-h-11 bg-white/5 border border-white/20 rounded-lg px-3 py-1.5 text-xs focus:border-neon-violet text-white placeholder-gray-400"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => handleSaveKey(apiKey)}
-                                    className="min-h-11 bg-white text-black text-xs font-bold px-4 py-1.5 rounded-lg hover:bg-neon-violet hover:text-white transition-colors cursor-pointer shrink-0"
-                                >
-                                    Save
-                                </button>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                {showKeyInput && (
+                    <div
+                        className="msg-in bg-[#0e041c] border-b border-white/10 p-4 overflow-hidden flex flex-col gap-2 shrink-0 text-left"
+                    >
+                        <label htmlFor="gemini-api-key" className="text-xs text-gray-300 font-mono">
+                            Provide an optional Gemini API Key (saved locally in your browser) to run Antony's chatbot under your own API quota:
+                        </label>
+                        <div className="flex gap-2">
+                            <input
+                                id="gemini-api-key"
+                                type="password"
+                                aria-label="Gemini API Key"
+                                placeholder="Enter Gemini API Key..."
+                                value={apiKey}
+                                onChange={(e) => setApiKey(e.target.value)}
+                                className="flex-1 min-w-0 min-h-11 bg-white/5 border border-white/20 rounded-lg px-3 py-1.5 text-xs focus:border-neon-violet text-white placeholder-gray-400"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => handleSaveKey(apiKey)}
+                                className="min-h-11 bg-white text-black text-xs font-bold px-4 py-1.5 rounded-lg hover:bg-neon-violet hover:text-white transition-colors cursor-pointer shrink-0"
+                            >
+                                Save
+                            </button>
+                        </div>
+                    </div>
+                )}
 
                 {/* Chat Area */}
                 <div
@@ -142,11 +132,9 @@ const AIChat: React.FC = () => {
                     className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-6 bg-black/25 custom-scrollbar"
                 >
                     {messages.map((msg, idx) => (
-                        <motion.div
+                        <div
                             key={msg.timestamp + idx}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className={`flex gap-2.5 sm:gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
+                            className={`msg-in flex gap-2.5 sm:gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
                         >
                             <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 border ${msg.role === 'user'
                                 ? 'bg-white text-black border-white'
@@ -160,7 +148,7 @@ const AIChat: React.FC = () => {
                                 }`}>
                                 {msg.text}
                             </div>
-                        </motion.div>
+                        </div>
                     ))}
 
                     {isTyping && (
@@ -203,7 +191,7 @@ const AIChat: React.FC = () => {
                         </button>
                     </div>
                 </div>
-            </motion.div>
+            </div>
         </section>
     );
 };

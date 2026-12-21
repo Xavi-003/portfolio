@@ -1,12 +1,11 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Server, ShieldCheck, Database, Zap, Mail, Laptop } from 'lucide-react';
 
 const SystemArchitecture: React.FC = () => {
   return (
     <div className="w-full max-w-4xl aspect-[2/1] mx-auto bg-black/20 rounded-3xl border border-white/10 relative overflow-hidden flex items-center justify-center">
         {/* Grid Background */}
-        <div className="absolute inset-0 opacity-20" 
+        <div className="absolute inset-0 opacity-20"
              style={{ backgroundImage: 'radial-gradient(circle at center, #7c3aed 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
         </div>
 
@@ -18,26 +17,18 @@ const SystemArchitecture: React.FC = () => {
                     <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
                 </linearGradient>
             </defs>
-            
-            {/* Connection Lines - Perfectly coordinated within viewBox */}
-            {/* Client to Security */}
-            <motion.path d="M 100,200 L 250,200" stroke="url(#lineGradient)" strokeWidth="2" fill="none" strokeDasharray="5 5" />
-            {/* Security to Server */}
-            <motion.path d="M 250,200 L 400,200" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
-            {/* Server to Redis */}
-            <motion.path d="M 400,200 L 580,100" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
-            {/* Server to DB */}
-            <motion.path d="M 400,200 L 580,300" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
-            {/* Server to Resend */}
-            <motion.path d="M 400,200 L 710,200" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
-            
-            {/* Animated Data Packets */}
+
+            <path d="M 100,200 L 250,200" stroke="url(#lineGradient)" strokeWidth="2" fill="none" strokeDasharray="5 5" />
+            <path d="M 250,200 L 400,200" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
+            <path d="M 400,200 L 580,100" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
+            <path d="M 400,200 L 580,300" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
+            <path d="M 400,200 L 710,200" stroke="url(#lineGradient)" strokeWidth="2" fill="none" />
+
             <ClientRequestPath />
             <RedisPath />
             <DBPath />
             <EmailPath />
 
-            {/* Client Node */}
             <foreignObject x="60" y="140" width="80" height="120">
                 <div className="flex flex-col items-center gap-2 text-center select-none">
                     <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/20 flex items-center justify-center backdrop-blur-sm">
@@ -47,21 +38,15 @@ const SystemArchitecture: React.FC = () => {
                 </div>
             </foreignObject>
 
-            {/* Security / WAF Node */}
             <foreignObject x="215" y="145" width="70" height="110">
                 <div className="flex flex-col items-center gap-2 text-center select-none">
-                    <motion.div 
-                        animate={{ boxShadow: ["0 0 0 0px rgba(217, 70, 239, 0)", "0 0 0 8px rgba(217, 70, 239, 0.1)", "0 0 0 16px rgba(217, 70, 239, 0)"] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                        className="w-12 h-12 rounded-full bg-neon-purple/20 border border-neon-purple flex items-center justify-center"
-                    >
+                    <div className="w-12 h-12 rounded-full bg-neon-purple/20 border border-neon-purple flex items-center justify-center motion-safe:animate-pulse">
                         <ShieldCheck className="text-neon-fuchsia" size={20} />
-                    </motion.div>
+                    </div>
                     <span className="text-[10px] font-mono text-neon-fuchsia">WAF/Auth</span>
                 </div>
             </foreignObject>
 
-            {/* Server / API Gateway Node */}
             <foreignObject x="355" y="130" width="90" height="140">
                 <div className="flex flex-col items-center gap-2 text-center select-none">
                     <div className="w-18 h-18 rounded-2xl bg-indigo-600/20 border border-indigo-500 flex items-center justify-center shadow-[0_0_30px_rgba(99,102,241,0.3)]">
@@ -71,7 +56,6 @@ const SystemArchitecture: React.FC = () => {
                 </div>
             </foreignObject>
 
-            {/* Redis Node */}
             <foreignObject x="545" y="45" width="70" height="110">
                 <div className="flex flex-col items-center gap-2 text-center select-none">
                     <div className="w-11 h-11 rounded-xl bg-red-900/20 border border-red-500/50 flex items-center justify-center">
@@ -81,7 +65,6 @@ const SystemArchitecture: React.FC = () => {
                 </div>
             </foreignObject>
 
-            {/* Postgres Node */}
             <foreignObject x="545" y="245" width="70" height="110">
                 <div className="flex flex-col items-center gap-2 text-center select-none">
                     <div className="w-11 h-11 rounded-xl bg-blue-900/20 border border-blue-500/50 flex items-center justify-center">
@@ -91,7 +74,6 @@ const SystemArchitecture: React.FC = () => {
                 </div>
             </foreignObject>
 
-            {/* Resend Node */}
             <foreignObject x="675" y="145" width="70" height="110">
                 <div className="flex flex-col items-center gap-2 text-center select-none">
                     <div className="w-12 h-12 rounded-full bg-white/5 border border-white/20 flex items-center justify-center">
@@ -105,50 +87,49 @@ const SystemArchitecture: React.FC = () => {
   );
 };
 
-// Animated Paths Subcomponents
 const ClientRequestPath = () => (
-    <motion.circle r="4" fill="#fff">
-        <animateMotion 
-            dur="4s" 
+    <circle r="4" fill="#fff">
+        <animateMotion
+            dur="4s"
             repeatCount="indefinite"
             path="M 100,200 L 250,200 L 400,200"
             keyPoints="0;0.4;0.5;1"
             keyTimes="0;0.4;0.6;1"
         />
-    </motion.circle>
+    </circle>
 );
 
 const RedisPath = () => (
-    <motion.circle r="3" fill="#f87171">
-        <animateMotion 
-            dur="2s" 
+    <circle r="3" fill="#f87171">
+        <animateMotion
+            dur="2s"
             begin="1s"
             repeatCount="indefinite"
             path="M 400,200 L 580,100 L 400,200"
         />
-    </motion.circle>
+    </circle>
 );
 
 const DBPath = () => (
-    <motion.circle r="3" fill="#60a5fa">
-        <animateMotion 
-            dur="3s" 
+    <circle r="3" fill="#60a5fa">
+        <animateMotion
+            dur="3s"
             begin="1.5s"
             repeatCount="indefinite"
             path="M 400,200 L 580,300 L 400,200"
         />
-    </motion.circle>
+    </circle>
 );
 
 const EmailPath = () => (
-    <motion.circle r="3" fill="#fff">
-        <animateMotion 
-            dur="4s" 
+    <circle r="3" fill="#fff">
+        <animateMotion
+            dur="4s"
             begin="2s"
             repeatCount="indefinite"
             path="M 400,200 L 710,200"
         />
-    </motion.circle>
+    </circle>
 );
 
 export default SystemArchitecture;

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Terminal, Database, Server, Globe, Cpu, Zap, Play, Pause } from 'lucide-react';
 
 // The defined path for the data request
@@ -122,11 +121,7 @@ const Skills: React.FC = () => {
                     {/* Connecting Line (Desktop Background) */}
                     <div className="hidden lg:block absolute top-16 left-0 right-0 h-1 bg-white/5 -z-10 rounded-full overflow-hidden">
                         {!isPaused && (
-                            <motion.div
-                                className="h-full bg-gradient-to-r from-transparent via-neon-fuchsia to-transparent w-1/3"
-                                animate={{ x: ['-100%', '400%'] }}
-                                transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-                            />
+                            <div className="pipeline-sweep h-full bg-gradient-to-r from-transparent via-neon-fuchsia to-transparent w-1/3" />
                         )}
                     </div>
 
@@ -181,13 +176,9 @@ const Skills: React.FC = () => {
                                         {/* Active State Indicator */}
                                         <div className={`mt-auto h-1 w-full rounded-full overflow-hidden bg-white/10 ${isActive ? 'opacity-100' : 'opacity-0'}`}>
                                             {isActive && !isPaused ? (
-                                                <motion.div
+                                                <div
                                                     key={`bar-${activeStepIndex}`}
-                                                    className={`h-full ${step.bgColor}`}
-                                                    initial={{ scaleX: 0 }}
-                                                    animate={{ scaleX: 1 }}
-                                                    style={{ transformOrigin: 'left' }}
-                                                    transition={{ duration: 3, ease: "linear" }}
+                                                    className={`progress-fill-x h-full ${step.bgColor}`}
                                                 />
                                             ) : isActive ? (
                                                 <div className={`h-full w-full ${step.bgColor}`} />
@@ -198,11 +189,9 @@ const Skills: React.FC = () => {
 
                                 {/* Processing Pulse (Desktop between nodes) */}
                                 {isActive && index !== pipelineSteps.length - 1 && (
-                                    <motion.div
-                                        layoutId="pulse-orb"
+                                    <div
                                         aria-hidden="true"
-                                        className={`hidden lg:block absolute top-[3.5rem] -right-6 w-4 h-4 rounded-full ${step.bgColor} z-20 shadow-[0_0_20px_currentColor]`}
-                                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                                        className={`hidden lg:block absolute top-[3.5rem] -right-6 w-4 h-4 rounded-full ${step.bgColor} z-20 shadow-[0_0_20px_currentColor] transition-transform duration-300`}
                                     />
                                 )}
                             </div>
@@ -226,30 +215,21 @@ const Skills: React.FC = () => {
                     </div>
 
                     <div className="p-4 lg:p-6 bg-[#05010a] font-mono text-xs lg:text-sm relative min-h-36 lg:h-40 flex items-center overflow-x-auto">
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={activeStep.id}
-                                initial={{ opacity: 0, x: 10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -10 }}
-                                transition={{ duration: 0.2 }}
-                                className="w-full min-w-0"
-                            >
-                                <div className="flex items-center gap-2 mb-2 text-gray-300">
-                                    <span className={`${activeStep.color}`} aria-hidden="true">➜</span>
-                                    <span>~/{activeStep.id}/execute</span>
-                                </div>
-                                <pre className={`${activeStep.color} overflow-x-auto`}>
-                                    <code>{activeStep.code}</code>
-                                </pre>
+                        <div key={activeStep.id} className="code-swap-in w-full min-w-0">
+                            <div className="flex items-center gap-2 mb-2 text-gray-300">
+                                <span className={`${activeStep.color}`} aria-hidden="true">➜</span>
+                                <span>~/{activeStep.id}/execute</span>
+                            </div>
+                            <pre className={`${activeStep.color} overflow-x-auto`}>
+                                <code>{activeStep.code}</code>
+                            </pre>
 
-                                {/* Blinking Cursor */}
-                                <span
-                                    aria-hidden="true"
-                                    className={`cursor-blink w-2.5 h-5 ${activeStep.bgColor} mt-2 inline-block`}
-                                />
-                            </motion.div>
-                        </AnimatePresence>
+                            {/* Blinking Cursor */}
+                            <span
+                                aria-hidden="true"
+                                className={`cursor-blink w-2.5 h-5 ${activeStep.bgColor} mt-2 inline-block`}
+                            />
+                        </div>
 
                         {/* Scanlines */}
                         <div
