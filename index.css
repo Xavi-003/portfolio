@@ -94,6 +94,8 @@ p, li {
 /* Card border spotlight overlay */
 .project-card-border {
   position: relative;
+  contain: layout paint;
+  backface-visibility: hidden;
 }
 
 .project-card-border::before {
@@ -128,11 +130,11 @@ p, li {
   contain-intrinsic-block-size: auto 450px;
 }
 
-/* GPU-composited shell animations replacing framer-motion in initial bundle */
+/* Smooth GPU-composited directional view transitions */
 @keyframes view-enter-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 32px, 0) scale(0.985);
+    transform: translate3d(0, 28px, 0) scale(0.99);
   }
   to {
     opacity: 1;
@@ -143,7 +145,7 @@ p, li {
 @keyframes view-enter-down {
   from {
     opacity: 0;
-    transform: translate3d(0, -32px, 0) scale(0.985);
+    transform: translate3d(0, -28px, 0) scale(0.99);
   }
   to {
     opacity: 1;
@@ -158,7 +160,7 @@ p, li {
   }
   to {
     opacity: 0;
-    transform: translate3d(0, -28px, 0) scale(0.985);
+    transform: translate3d(0, -22px, 0) scale(0.99);
   }
 }
 
@@ -169,7 +171,7 @@ p, li {
   }
   to {
     opacity: 0;
-    transform: translate3d(0, 28px, 0) scale(0.985);
+    transform: translate3d(0, 22px, 0) scale(0.99);
   }
 }
 
@@ -446,28 +448,40 @@ p, li {
 }
 
 .view-enter-up {
+  backface-visibility: hidden;
+  will-change: transform, opacity;
   @media (prefers-reduced-motion: no-preference) {
-    animation: view-enter-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: view-enter-up 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 .view-enter-down {
+  backface-visibility: hidden;
+  will-change: transform, opacity;
   @media (prefers-reduced-motion: no-preference) {
-    animation: view-enter-down 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: view-enter-down 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 .view-exit-up {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
   @media (prefers-reduced-motion: no-preference) {
-    animation: view-exit-up 0.28s cubic-bezier(0.4, 0, 1, 1) both;
+    animation: view-exit-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 .view-exit-down {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
   @media (prefers-reduced-motion: no-preference) {
-    animation: view-exit-down 0.28s cubic-bezier(0.4, 0, 1, 1) both;
+    animation: view-exit-down 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 

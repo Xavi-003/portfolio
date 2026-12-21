@@ -267,7 +267,7 @@ const TradingChartVisual = React.memo(() => {
       {/* Grid Chart */}
       <div className="flex-1 relative min-h-0 flex gap-2">
         {/* Sparkline */}
-        <div className="flex-1 relative border border-white/5 rounded bg-black/40 overflow-hidden">
+        <div className="flex-1 min-w-0 relative border border-white/5 rounded bg-black/40 overflow-hidden">
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <defs>
               <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
@@ -855,10 +855,15 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
   const positionStyle = useMemo<React.CSSProperties>(() => ({
     position: position === 'static' ? 'relative' : 'absolute',
     transform: positionTransform,
-    opacity: position === 'hidden' ? 0 : (position === 'left' || position === 'right' ? 0.45 : 1),
+    opacity: position === 'hidden' ? 0 : (position === 'left' || position === 'right' ? 0.5 : 1),
+    visibility: position === 'hidden' ? 'hidden' : 'visible',
+    pointerEvents: position === 'hidden' ? 'none' : 'auto',
     zIndex: position === 'center' ? 30 : (position === 'left' || position === 'right' ? 20 : 10),
-    transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease',
-    willChange: position === 'static' ? undefined : 'transform, opacity',
+    transition: position === 'static'
+      ? undefined
+      : 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, visibility 0.35s ease',
+    backfaceVisibility: 'hidden',
+    willChange: position === 'static' || position === 'hidden' ? undefined : 'transform, opacity',
   }), [position, positionTransform]);
 
   const handleMouseEnter = useCallback(() => {
@@ -870,6 +875,10 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
         width: rect.width,
         height: rect.height
       };
+    }
+    if (borderRef.current) {
+      // Remove transition during active pointer tilt so tracking is instant with zero rubber-band lag
+      borderRef.current.style.transition = 'none';
     }
   }, []);
 
@@ -926,6 +935,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
     }
     rectRef.current = null;
     if (borderRef.current) {
+      borderRef.current.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
       borderRef.current.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
     }
     if (spotlightRef.current) {
@@ -961,7 +971,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       onClick={isActive ? onClick : onCenterClick}
       onKeyDown={handleCardKeyDown}
       style={positionStyle}
-      className="w-full max-w-md cursor-pointer mx-auto"
+      className="w-full max-w-[min(92vw,24rem)] lg:max-w-md cursor-pointer mx-auto"
     >
       {/* Ambient backdrop glow (pure radial gradient, no CSS blur filter) */}
       {isActive && position !== 'static' && (
@@ -974,15 +984,13 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
         />
       )}
 
-      {/* Main Card Element */}
+      {/* Main Card Element - clean flex column so visual & info never overlap or clip */}
       <div
         ref={borderRef}
         style={{
           '--glow-color': theme.glow,
-          transition: 'transform 0.18s ease-out',
-          transformStyle: 'preserve-3d',
         } as React.CSSProperties}
-        className="project-card-border relative min-h-[420px] sm:h-[450px] w-full rounded-3xl bg-[#0f0518] border border-white/10 overflow-hidden shadow-2xl group"
+        className="project-card-border relative min-h-[430px] sm:h-[460px] w-full rounded-3xl bg-[#0f0518] border border-white/10 overflow-hidden shadow-xl group flex flex-col"
       >
 
         {/* Hover Radial Spotlight on GPU layer */}
@@ -996,8 +1004,8 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
         )}
 
         {/* Visual Content Block */}
-        <div className="h-[60%] w-full overflow-hidden relative z-10 bg-black">
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0f0518] z-20" />
+        <div className="h-[235px] sm:h-[250px] shrink-0 w-full overflow-hidden relative z-10 bg-black">
+          <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#0f0518] to-transparent z-20 pointer-events-none" />
 
           {/* Render active simulation animations only when active (desktop) or in view (mobile) */}
           {(position === 'static' ? inView : isActive) ? (
@@ -1022,30 +1030,32 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
         </div>
 
         {/* Card Info Section */}
-        <div className="absolute bottom-0 left-0 w-full p-4 md:p-8 z-30 flex flex-col justify-end h-[45%] md:h-[40%]">
-          <div className="flex justify-between items-start mb-2">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
-              <Layers size={12} className={theme.text} />
-              <span className={`text-[10px] font-mono uppercase tracking-wider ${theme.text}`}>{project.category}</span>
-            </div>
-            {isActive && (
-              <div className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center opacity-0 group-hover:opacity-100 -translate-y-2 group-hover:translate-y-0 transition-all duration-300 shadow-[0_0_15px_rgba(255,255,255,0.4)]">
-                <ArrowUpRight size={16} />
+        <div className="flex-1 min-h-0 w-full p-4 sm:p-5 md:p-6 z-30 flex flex-col justify-between">
+          <div>
+            <div className="flex justify-between items-center gap-2 mb-2">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/8 border border-white/15">
+                <Layers size={12} className={theme.text} />
+                <span className={`text-[10px] font-mono uppercase tracking-wider ${theme.text}`}>{project.category}</span>
               </div>
-            )}
+              {isActive && (
+                <div className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 transition-all duration-300 shadow-[0_0_15px_rgba(255,255,255,0.4)]">
+                  <ArrowUpRight size={16} />
+                </div>
+              )}
+            </div>
+
+            <h3 className="text-lg sm:text-xl font-display font-bold text-white mb-1.5 leading-snug">
+              {project.title}
+            </h3>
+
+            <p className="text-gray-300 line-clamp-2 text-xs leading-relaxed">
+              {project.description}
+            </p>
           </div>
 
-          <h3 className="text-xl font-display font-bold text-white mb-2 transition-all">
-            {project.title}
-          </h3>
-
-          <p className="text-gray-400 line-clamp-2 text-xs leading-relaxed mb-3 transition-colors">
-            {project.description}
-          </p>
-
-          <div className="flex gap-2 overflow-hidden h-6">
+          <div className="flex flex-wrap gap-x-2.5 gap-y-1 pt-3">
             {project.tech.map((t) => (
-              <span key={t} className={`text-[10px] font-mono ${theme.text}/80`}>#{t}</span>
+              <span key={t} className={`text-[11px] font-mono ${theme.text}/90 whitespace-nowrap`}>#{t}</span>
             ))}
           </div>
         </div>
@@ -1064,19 +1074,30 @@ const Projects: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHoveringCard, setIsHoveringCard] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
+  );
   const [slideOffset, setSlideOffset] = useState(() =>
-    typeof window === 'undefined' ? 380 : window.innerWidth >= 1280 ? 380 : window.innerWidth >= 1024 ? 320 : 230
+    typeof window === 'undefined' ? 445 : window.innerWidth >= 1280 ? 445 : window.innerWidth >= 1024 ? 360 : 250
   );
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onMqChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onMqChange);
+
     const updateOffset = () => {
       const w = window.innerWidth;
-      setSlideOffset(w >= 1280 ? 380 : w >= 1024 ? 320 : 230);
+      setSlideOffset(w >= 1280 ? 445 : w >= 1024 ? 360 : 250);
     };
     window.addEventListener('resize', updateOffset, { passive: true });
-    return () => window.removeEventListener('resize', updateOffset);
+    return () => {
+      mq.removeEventListener('change', onMqChange);
+      window.removeEventListener('resize', updateOffset);
+    };
   }, []);
 
   const nextSlide = useCallback(() => {
@@ -1139,74 +1160,76 @@ const Projects: React.FC = () => {
   }, [selectedId]);
 
   return (
-    <section className="w-full min-h-dvh lg:h-dvh flex flex-col items-center justify-center px-4 pt-20 pb-28 lg:py-0 relative z-10 overflow-x-clip select-none">
-      <div className="w-full max-w-7xl flex flex-col items-center">
-        <div className="mb-6 md:mb-8 relative text-center">
-          <h2 className="text-5xl md:text-7xl font-display font-bold mb-3 text-white">
+    <section className="w-full min-h-dvh lg:h-dvh flex flex-col items-center justify-center px-4 pt-20 pb-36 lg:py-0 relative z-10 overflow-x-clip select-none">
+      <div className="w-full max-w-[1440px] flex flex-col items-center">
+        <div className="mb-5 md:mb-7 relative text-center">
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-display font-bold mb-2 text-white">
             Selected <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon-violet to-neon-fuchsia">Works</span>
           </h2>
-          <p className="text-indigo-200/60 font-mono text-sm tracking-widest">
+          <p className="text-indigo-200/75 font-mono text-xs sm:text-sm tracking-widest">
             {"// Swipe or click center card to explore details"}
           </p>
         </div>
 
-        {/* Desktop Slider */}
-        <div className="relative w-full max-w-6xl hidden md:flex items-center justify-center h-[460px]">
-          <button
-            onClick={prevSlide}
-            aria-label="Previous project"
-            className="absolute left-0 z-40 p-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-neon-violet/50 transition-all text-white cursor-pointer"
-          >
-            <ChevronLeft size={24} aria-hidden="true" />
-          </button>
+        {/* Render ONLY desktop slider OR mobile vertical list (halves DOM & effect overhead) */}
+        {isDesktop ? (
+          <div className="relative w-full max-w-[1440px] flex items-center justify-center h-[470px] px-14 lg:px-16">
+            <button
+              type="button"
+              onClick={prevSlide}
+              aria-label="Previous project"
+              className="absolute left-2 lg:left-4 z-40 w-11 h-11 flex items-center justify-center rounded-full bg-[#0a0015]/88 border border-white/25 hover:bg-white/15 hover:border-neon-violet/60 transition-colors text-white cursor-pointer"
+            >
+              <ChevronLeft size={22} aria-hidden="true" />
+            </button>
 
-          <div className="relative w-full h-full flex items-center justify-center">
+            <div className="relative w-full h-full flex items-center justify-center">
+              {projects.map((project, index) => (
+                <div
+                  key={project.id}
+                  onMouseEnter={() => setIsHoveringCard(true)}
+                  onMouseLeave={() => setIsHoveringCard(false)}
+                  className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                >
+                  <ProjectCard
+                    project={project}
+                    onClick={() => setSelectedId(project.id)}
+                    onCenterClick={() => setCurrentIndex(index)}
+                    isActive={index === currentIndex}
+                    position={getProjectPosition(index)}
+                    slideOffset={slideOffset}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={nextSlide}
+              aria-label="Next project"
+              className="absolute right-2 lg:right-4 z-40 w-11 h-11 flex items-center justify-center rounded-full bg-[#0a0015]/88 border border-white/25 hover:bg-white/15 hover:border-neon-violet/60 transition-colors text-white cursor-pointer"
+            >
+              <ChevronRight size={22} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-10 w-full">
             {projects.map((project, index) => (
               <div
                 key={project.id}
-                onMouseEnter={() => setIsHoveringCard(true)}
-                onMouseLeave={() => setIsHoveringCard(false)}
-                className="absolute inset-0 flex items-center justify-center"
+                className={index === 0 ? "scroll-reveal-card" : "scroll-reveal-card mobile-project-card-slot"}
               >
                 <ProjectCard
                   project={project}
                   onClick={() => setSelectedId(project.id)}
-                  onCenterClick={() => setCurrentIndex(index)}
-                  isActive={index === currentIndex}
-                  position={getProjectPosition(index)}
-                  slideOffset={slideOffset}
+                  onCenterClick={() => { }}
+                  isActive={true}
+                  position="static"
                 />
               </div>
             ))}
           </div>
-
-          <button
-            type="button"
-            onClick={nextSlide}
-            aria-label="Next project"
-            className="absolute right-0 z-40 p-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-neon-violet/50 transition-colors text-white cursor-pointer"
-          >
-            <ChevronRight size={24} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Mobile Vertical List with content-visibility containment below first card */}
-        <div className="flex md:hidden flex-col gap-10 w-full">
-          {projects.map((project, index) => (
-            <div
-              key={project.id}
-              className={index === 0 ? "scroll-reveal-card" : "scroll-reveal-card mobile-project-card-slot"}
-            >
-              <ProjectCard
-                project={project}
-                onClick={() => setSelectedId(project.id)}
-                onCenterClick={() => { }}
-                isActive={true}
-                position="static"
-              />
-            </div>
-          ))}
-        </div>
+        )}
 
         {/* Slide Indicators & Pause Control (Desktop Only) */}
         <div className="hidden md:flex items-center gap-1 mt-4">
@@ -1228,7 +1251,7 @@ const Projects: React.FC = () => {
             type="button"
             onClick={() => setIsPaused((p) => !p)}
             aria-label={isPaused ? 'Play project carousel' : 'Pause project carousel'}
-            className="ml-2 w-8 h-8 rounded-full flex items-center justify-center bg-white/5 border border-white/15 text-gray-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="ml-2 w-8 h-8 rounded-full flex items-center justify-center bg-[#0a0015]/85 border border-white/25 text-white hover:bg-white/15 transition-colors cursor-pointer"
           >
             {isPaused ? <Play size={12} aria-hidden="true" /> : <Pause size={12} aria-hidden="true" />}
           </button>

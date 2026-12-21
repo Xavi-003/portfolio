@@ -86,7 +86,7 @@ const Skills: React.FC = () => {
     const activeStep = pipelineSteps[activeStepIndex];
 
     return (
-        <section className="w-full min-h-dvh lg:h-dvh flex flex-col items-center justify-center px-4 pt-20 pb-28 lg:py-0 relative z-10 overflow-x-clip">
+        <section className="w-full min-h-dvh lg:h-dvh flex flex-col items-center justify-center px-4 pt-20 pb-36 lg:py-0 relative z-10 overflow-x-clip">
             {/* Background Tech Grid */}
             <div
                 aria-hidden="true"

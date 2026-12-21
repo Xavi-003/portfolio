@@ -59,7 +59,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const VIEWS_LIST: ViewState[] = ["hero", "projects", "skills", "contact"];
-const TRANSITION_DURATION_MS = 320;
+const TRANSITION_DURATION_MS = 400;
 
 function App() {
   const [view, setView] = useState<ViewState>("hero");
@@ -247,19 +247,19 @@ function App() {
       <MorphingBackground view={view} />
 
       {/* Main Content Swapper with dual-layer directional cross-slide (never flashes blank) */}
-      <main id="main-content" className="relative z-10 min-h-dvh grid">
+      <main id="main-content" className="relative z-10 min-h-dvh">
         {exitingView && exitingView !== view && (
           <div
             key={`exit-${exitingView}`}
             aria-hidden="true"
-            className={`col-start-1 row-start-1 min-w-0 ${exitAnimationClass}`}
+            className={`min-w-0 ${exitAnimationClass}`}
           >
             {renderViewContent(exitingView)}
           </div>
         )}
         <div
           key={`active-${view}`}
-          className={`col-start-1 row-start-1 min-w-0 ${enterAnimationClass}`}
+          className={`relative min-w-0 ${enterAnimationClass}`}
         >
           {renderViewContent(view)}
         </div>

@@ -54,7 +54,7 @@ const AIChat: React.FC = () => {
     };
 
     return (
-        <section className="min-h-dvh lg:h-dvh w-full flex items-center justify-center px-3 sm:px-4 pt-20 pb-28 lg:py-0 relative z-10">
+        <section className="min-h-dvh lg:h-dvh w-full flex items-center justify-center px-3 sm:px-4 pt-20 pb-36 lg:py-0 relative z-10">
             <div
                 className="panel-enter w-full max-w-3xl glass-panel rounded-3xl overflow-hidden flex flex-col h-[min(calc(100dvh-12.5rem),620px)] shadow-[0_0_60px_-20px_rgba(124,58,237,0.4)]"
             >

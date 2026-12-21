@@ -55,8 +55,9 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onChangeView, onPr
         {/* Sliding active tab indicator (pure CSS transform, no framer-motion layoutId) */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 left-1.5 w-11 h-11 md:w-12 md:h-12 rounded-full border animate-glow-cycle-nav transition-transform duration-200 ease-out"
+          className="pointer-events-none absolute top-1.5 left-1.5 w-11 h-11 md:w-12 md:h-12 rounded-full border animate-glow-cycle-nav transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
+            willChange: 'transform',
             transform: `translate3d(calc(${activeIndex} * (100% + 0.5rem)), 0, 0)`,
           }}
         />
