@@ -15,9 +15,41 @@ const loadAIChat = () => import("./components/AIChat");
 const loadCustomCursor = () => import("./components/CustomCursor");
 const loadInstallPWA = () => import("./components/InstallPWA").then((module) => ({ default: module.InstallPWA }));
 
-const Projects = lazy(loadProjects);
-const Skills = lazy(loadSkills);
-const AIChat = lazy(loadAIChat);
+// Store resolved components directly so React renders them synchronously
+// with zero React.lazy suspension or blank Suspense fallback frame on first navigation
+const resolvedViewComponents: Partial<Record<ViewState, React.ComponentType>> = {};
+const inflightViewLoads: Partial<Record<ViewState, Promise<React.ComponentType>>> = {};
+
+const loadViewComponent = (target: ViewState): Promise<React.ComponentType | null> => {
+  if (target === "hero") return Promise.resolve(null);
+  const existing = resolvedViewComponents[target];
+  if (existing) return Promise.resolve(existing);
+  const inflight = inflightViewLoads[target];
+  if (inflight) return inflight;
+
+  const loader =
+    target === "projects"
+      ? loadProjects
+      : target === "skills"
+        ? loadSkills
+        : loadAIChat;
+
+  const promise = loader().then((mod) => {
+    resolvedViewComponents[target] = mod.default;
+    delete inflightViewLoads[target];
+    return mod.default;
+  }).catch((err) => {
+    delete inflightViewLoads[target];
+    throw err;
+  });
+
+  inflightViewLoads[target] = promise;
+  return promise;
+};
+
+const isViewReady = (target: ViewState): boolean =>
+  target === "hero" || Boolean(resolvedViewComponents[target]);
+
 const CustomCursor = lazy(loadCustomCursor);
 const InstallPWA = lazy(loadInstallPWA);
 
@@ -27,33 +59,77 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const VIEWS_LIST: ViewState[] = ["hero", "projects", "skills", "contact"];
+const TRANSITION_DURATION_MS = 320;
 
 function App() {
   const [view, setView] = useState<ViewState>("hero");
+  const [exitingView, setExitingView] = useState<ViewState | null>(null);
   const [direction, setDirection] = useState<number>(0);
+  const [isNavigating, setIsNavigating] = useState(false);
   const [enableCursor, setEnableCursor] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const hasMountedViewRef = useRef(false);
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewRef = useRef<ViewState>("hero");
+  const navRequestRef = useRef(0);
 
   // Dynamic Favicon Color Cycling hook
   useFaviconCycler({ enabled: true });
 
-  const navigateToView = useCallback((nextView: ViewState, customDirection?: number) => {
-    setView((prevView) => {
-      if (nextView === prevView) return prevView;
-      hasMountedViewRef.current = true;
-      const currentIndex = VIEWS_LIST.indexOf(prevView);
-      const nextIndex = VIEWS_LIST.indexOf(nextView);
-      const dir = customDirection !== undefined ? customDirection : (nextIndex > currentIndex ? 1 : -1);
-      setDirection(dir);
-      return nextView;
-    });
+  const commitViewTransition = useCallback((nextView: ViewState, customDirection?: number) => {
+    const prevView = viewRef.current;
+    if (nextView === prevView) return;
+
+    const currentIndex = VIEWS_LIST.indexOf(prevView);
+    const nextIndex = VIEWS_LIST.indexOf(nextView);
+    const dir = customDirection !== undefined ? customDirection : (nextIndex > currentIndex ? 1 : -1);
+
+    hasMountedViewRef.current = true;
+    viewRef.current = nextView;
+    setDirection(dir);
+    setExitingView(prevView);
+    setView(nextView);
+
+    if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    exitTimerRef.current = setTimeout(() => {
+      exitTimerRef.current = null;
+      setExitingView(null);
+    }, TRANSITION_DURATION_MS);
   }, []);
 
+  const navigateToView = useCallback((nextView: ViewState, customDirection?: number) => {
+    if (nextView === viewRef.current) return;
+    const requestId = ++navRequestRef.current;
+
+    // If component is already resolved in memory, transition immediately with zero blank frame
+    if (isViewReady(nextView)) {
+      setIsNavigating(false);
+      commitViewTransition(nextView, customDirection);
+      return;
+    }
+
+    // Otherwise keep current view visible with a subtle top loading bar until component resolves
+    setIsNavigating(true);
+    loadViewComponent(nextView)
+      .then(() => {
+        if (navRequestRef.current !== requestId) return;
+        setIsNavigating(false);
+        commitViewTransition(nextView, customDirection);
+      })
+      .catch(() => {
+        if (navRequestRef.current !== requestId) return;
+        setIsNavigating(false);
+      });
+  }, [commitViewTransition]);
+
   const prefetchView = useCallback((target: ViewState) => {
-    if (target === "projects") void loadProjects();
-    else if (target === "skills") void loadSkills();
-    else if (target === "contact") void loadAIChat();
+    void loadViewComponent(target);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    };
   }, []);
 
   // Slide navigation on scroll up/down, touch swipes, and arrow keys
@@ -90,9 +166,9 @@ function App() {
     if (!isSlowOrSaveData) {
       const schedulePrefetch = () => {
         const run = () => {
-          void loadProjects();
-          void loadSkills();
-          void loadAIChat();
+          void loadViewComponent("projects");
+          void loadViewComponent("skills");
+          void loadViewComponent("contact");
         };
         if ("requestIdleCallback" in window) {
           idleId = window.requestIdleCallback(run, { timeout: 5000 });
@@ -115,9 +191,21 @@ function App() {
     };
   }, []);
 
-  const viewAnimationClass = hasMountedViewRef.current
+  const enterAnimationClass = hasMountedViewRef.current
     ? (direction >= 0 ? "view-enter-up" : "view-enter-down")
     : "";
+  const exitAnimationClass = direction >= 0 ? "view-exit-up" : "view-exit-down";
+
+  const renderViewContent = (targetView: ViewState) => {
+    if (targetView === "hero") return <Hero onNavigate={navigateToView} />;
+    const ViewComponent = resolvedViewComponents[targetView];
+    if (!ViewComponent) return null;
+    return (
+      <ErrorBoundary>
+        <ViewComponent />
+      </ErrorBoundary>
+    );
+  };
 
   return (
     <div className="relative w-full min-h-dvh overflow-x-clip lg:overflow-y-hidden overflow-y-auto font-sans text-white selection:bg-neon-violet selection:text-white">
@@ -127,6 +215,17 @@ function App() {
       >
         Skip to content
       </a>
+
+      {/* Subtle top progress indicator only while a lazy view chunk is downloading */}
+      {isNavigating && (
+        <div
+          role="progressbar"
+          aria-label="Loading section"
+          className="fixed top-0 inset-x-0 h-[2px] z-[200] overflow-hidden pointer-events-none"
+        >
+          <div className="nav-loading-bar h-full w-full bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-violet-500" />
+        </div>
+      )}
 
       {enableCursor && (
         <Suspense fallback={null}>
@@ -147,34 +246,22 @@ function App() {
       <ParticlesBackground />
       <MorphingBackground view={view} />
 
-      {/* Main Content Swapper */}
-      <main id="main-content" className="relative z-10 min-h-dvh">
-        <div key={view} className={viewAnimationClass}>
-          {view === "hero" && <Hero onNavigate={navigateToView} />}
-
-          {view === "projects" && (
-            <ErrorBoundary>
-              <Suspense fallback={null}>
-                <Projects />
-              </Suspense>
-            </ErrorBoundary>
-          )}
-
-          {view === "skills" && (
-            <ErrorBoundary>
-              <Suspense fallback={null}>
-                <Skills />
-              </Suspense>
-            </ErrorBoundary>
-          )}
-
-          {view === "contact" && (
-            <ErrorBoundary>
-              <Suspense fallback={null}>
-                <AIChat />
-              </Suspense>
-            </ErrorBoundary>
-          )}
+      {/* Main Content Swapper with dual-layer directional cross-slide (never flashes blank) */}
+      <main id="main-content" className="relative z-10 min-h-dvh grid">
+        {exitingView && exitingView !== view && (
+          <div
+            key={`exit-${exitingView}`}
+            aria-hidden="true"
+            className={`col-start-1 row-start-1 min-w-0 ${exitAnimationClass}`}
+          >
+            {renderViewContent(exitingView)}
+          </div>
+        )}
+        <div
+          key={`active-${view}`}
+          className={`col-start-1 row-start-1 min-w-0 ${enterAnimationClass}`}
+        >
+          {renderViewContent(view)}
         </div>
       </main>
 
