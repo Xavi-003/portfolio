@@ -1,14 +1,14 @@
-import React, { useState, useEffect, Suspense, lazy, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useState, useEffect, Suspense, lazy, useCallback, useRef } from "react";
 import { ViewState } from "./types";
 import MorphingBackground from "./components/MorphingBackground";
 import ParticlesBackground from "./components/ParticlesBackground";
 import Navigation from "./components/Navigation";
 import Hero from "./components/Hero";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { useFaviconCycler } from "./hooks/useFaviconCycler";
 import { useSlideNavigation } from "./hooks/useSlideNavigation";
+import { MessageCircle, Gamepad2, Github, Linkedin, BookOpen } from "lucide-react";
 
-// Eager preload lazy components after initial render to eliminate chunk-loading delay on tab click
 const loadProjects = () => import("./components/Projects");
 const loadSkills = () => import("./components/Skills");
 const loadAIChat = () => import("./components/AIChat");
@@ -21,36 +21,19 @@ const AIChat = lazy(loadAIChat);
 const CustomCursor = lazy(loadCustomCursor);
 const InstallPWA = lazy(loadInstallPWA);
 
-import { MessageCircle, Gamepad2, Github, Linkedin, BookOpen } from "lucide-react";
-import ErrorBoundary from "./components/ErrorBoundary";
-
-import Loader from "./components/Loader";
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 const VIEWS_LIST: ViewState[] = ["hero", "projects", "skills", "contact"];
-
-const slideVariants = {
-  enter: (dir: number) => ({
-    opacity: 0,
-    y: dir > 0 ? 30 : -30,
-    scale: 0.99,
-  }),
-  center: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-  },
-  exit: (dir: number) => ({
-    opacity: 0,
-    y: dir > 0 ? -30 : 30,
-    scale: 0.99,
-  }),
-};
 
 function App() {
   const [view, setView] = useState<ViewState>("hero");
   const [direction, setDirection] = useState<number>(0);
-  const [loading, setLoading] = useState(true);
-  const [loadExtras, setLoadExtras] = useState(false);
+  const [enableCursor, setEnableCursor] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const hasMountedViewRef = useRef(false);
 
   // Dynamic Favicon Color Cycling hook
   useFaviconCycler({ enabled: true });
@@ -58,6 +41,7 @@ function App() {
   const navigateToView = useCallback((nextView: ViewState, customDirection?: number) => {
     setView((prevView) => {
       if (nextView === prevView) return prevView;
+      hasMountedViewRef.current = true;
       const currentIndex = VIEWS_LIST.indexOf(prevView);
       const nextIndex = VIEWS_LIST.indexOf(nextView);
       const dir = customDirection !== undefined ? customDirection : (nextIndex > currentIndex ? 1 : -1);
@@ -66,243 +50,223 @@ function App() {
     });
   }, []);
 
+  const prefetchView = useCallback((target: ViewState) => {
+    if (target === "projects") void loadProjects();
+    else if (target === "skills") void loadSkills();
+    else if (target === "contact") void loadAIChat();
+  }, []);
+
   // Slide navigation on scroll up/down, touch swipes, and arrow keys
   useSlideNavigation({
     currentView: view,
     onNavigate: navigateToView,
-    enabled: !loading,
+    enabled: true,
   });
 
   useEffect(() => {
-    if (!loading) {
-      // Preload all chunk components immediately in the background so navigation is instant
-      loadProjects();
-      loadSkills();
-      loadAIChat();
-
-      const timer = setTimeout(() => {
-        setLoadExtras(true);
-      }, 200);
-      return () => clearTimeout(timer);
+    // Only load custom cursor on fine-pointer desktop devices
+    const isFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (isFinePointer) {
+      setEnableCursor(true);
     }
-  }, [loading]);
+
+    // Listen for PWA install prompt without eagerly loading InstallPWA chunk
+    const onBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+
+    // Defer background chunk prefetch well past initial load / TBT window
+    // and skip on slow / save-data connections
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const isSlowOrSaveData = Boolean(
+      conn?.saveData || (conn?.effectiveType && /2g/.test(conn.effectiveType))
+    );
+
+    let idleId: number | undefined;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+    if (!isSlowOrSaveData) {
+      const schedulePrefetch = () => {
+        const run = () => {
+          void loadProjects();
+          void loadSkills();
+          void loadAIChat();
+        };
+        if ("requestIdleCallback" in window) {
+          idleId = window.requestIdleCallback(run, { timeout: 5000 });
+        } else {
+          fallbackTimer = setTimeout(run, 1500);
+        }
+      };
+
+      const delayTimer = setTimeout(schedulePrefetch, 3500);
+      return () => {
+        window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+        clearTimeout(delayTimer);
+        if (idleId !== undefined) window.cancelIdleCallback(idleId);
+        if (fallbackTimer !== undefined) clearTimeout(fallbackTimer);
+      };
+    }
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    };
+  }, []);
+
+  const viewAnimationClass = hasMountedViewRef.current
+    ? (direction >= 0 ? "view-enter-up" : "view-enter-down")
+    : "";
 
   return (
-    <>
-      <AnimatePresence>
-        {loading && <Loader onComplete={() => setLoading(false)} />}
-      </AnimatePresence>
+    <div className="relative w-full min-h-dvh overflow-x-clip lg:overflow-y-hidden overflow-y-auto font-sans text-white selection:bg-neon-violet selection:text-white">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-full focus:bg-white focus:text-black focus:font-bold"
+      >
+        Skip to content
+      </a>
 
-      {!loading && (
-        <div className="relative w-full min-h-screen overflow-x-hidden lg:overflow-y-hidden overflow-y-auto font-sans text-white selection:bg-neon-violet selection:text-white">
-          {loadExtras && (
-            <Suspense fallback={null}>
-              <CustomCursor />
-              <InstallPWA />
-            </Suspense>
+      {enableCursor && (
+        <Suspense fallback={null}>
+          <CustomCursor />
+        </Suspense>
+      )}
+
+      {installPrompt && (
+        <Suspense fallback={null}>
+          <InstallPWA
+            deferredPrompt={installPrompt}
+            onInstalled={() => setInstallPrompt(null)}
+          />
+        </Suspense>
+      )}
+
+      {/* Background Visuals */}
+      <ParticlesBackground />
+      <MorphingBackground view={view} />
+
+      {/* Main Content Swapper */}
+      <main id="main-content" className="relative z-10 min-h-dvh">
+        <div key={view} className={viewAnimationClass}>
+          {view === "hero" && <Hero onNavigate={navigateToView} />}
+
+          {view === "projects" && (
+            <ErrorBoundary>
+              <Suspense fallback={null}>
+                <Projects />
+              </Suspense>
+            </ErrorBoundary>
           )}
 
-          {/* The Background Visuals */}
-          <ParticlesBackground />
-          <MorphingBackground view={view} />
+          {view === "skills" && (
+            <ErrorBoundary>
+              <Suspense fallback={null}>
+                <Skills />
+              </Suspense>
+            </ErrorBoundary>
+          )}
 
-          {/* Main Content Swapper */}
-          <main className="relative z-10 min-h-screen">
-            <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-              {view === "hero" && (
-                <motion.div
-                  key="hero"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
-                  style={{ willChange: "opacity, transform" }}
-                >
-                  <Hero onNavigate={navigateToView} />
-                </motion.div>
-              )}
-
-              {view === "projects" && (
-                <motion.div
-                  key="projects"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
-                  style={{ willChange: "opacity, transform" }}
-                >
-                  <ErrorBoundary>
-                    <Suspense fallback={null}>
-                      <Projects />
-                    </Suspense>
-                  </ErrorBoundary>
-                </motion.div>
-              )}
-
-              {view === "skills" && (
-                <motion.div
-                  key="skills"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
-                  style={{ willChange: "opacity, transform" }}
-                >
-                  <ErrorBoundary>
-                    <Suspense fallback={null}>
-                      <Skills />
-                    </Suspense>
-                  </ErrorBoundary>
-                </motion.div>
-              )}
-
-              {view === "contact" && (
-                <motion.div
-                  key="contact"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
-                  style={{ willChange: "opacity, transform" }}
-                >
-                  <ErrorBoundary>
-                    <Suspense fallback={null}>
-                      <AIChat />
-                    </Suspense>
-                  </ErrorBoundary>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </main>
-
-          {/* Sticky Navigation */}
-          <Navigation currentView={view} onChangeView={navigateToView} />
-
-          {/* Logo / Branding (Fixed) */}
-          <div
-            className="fixed top-4 left-4 md:top-6 md:left-6 z-50 cursor-pointer group"
-            onClick={() => navigateToView("hero")}
-          >
-            <div className="relative flex items-center gap-2 px-3 py-1.5 rounded-full bg-neon-dark/50 backdrop-blur-md border animate-glow-cycle-logo transition-all duration-300">
-              <span className="font-display font-extrabold text-sm md:text-base tracking-wide flex items-center">
-                {"Antony Xavier".split("").map((char, index) => (
-                  <span
-                    key={index}
-                    style={{ animationDelay: `${index * -0.15}s` }}
-                    className="animate-char-glow inline-block"
-                  >
-                    {char === " " ? "\u00A0" : char}
-                  </span>
-                ))}
-              </span>
-              <span className="text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-white/5 border border-current text-current font-mono font-bold transition-all duration-300">
-                DEV
-              </span>
-            </div>
-          </div>
-
-
-
-
-          {/* Social Links (Fixed) */}
-          <div className="fixed top-4 right-4 md:top-6 md:right-6 z-50 flex gap-2 md:gap-3">
-            <a
-              href="https://xavi-003.github.io/blog/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="View Blog"
-              className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-amber-500/10 backdrop-blur-md border border-amber-500/30 text-amber-400 hover:bg-amber-400 hover:text-black hover:border-amber-400 hover:shadow-[0_0_20px_rgba(251,191,36,0.5)] transition-all duration-300 cursor-pointer"
-            >
-              <BookOpen size={18} />
-            </a>
-            <a
-              href="https://www.linkedin.com/in/antony-xavier-4b5019333/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="View LinkedIn Profile"
-              className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-sky-500/10 backdrop-blur-md border border-sky-500/30 text-sky-400 hover:bg-sky-400 hover:text-white hover:border-sky-400 hover:shadow-[0_0_20px_rgba(56,189,248,0.5)] transition-all duration-300 cursor-pointer"
-            >
-              <Linkedin size={18} />
-            </a>
-            <a
-              href="https://github.com/Xavi-003/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="View GitHub Profile"
-              className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white hover:text-black hover:border-white hover:shadow-[0_0_20px_rgba(255,255,255,0.4)] transition-all duration-300 cursor-pointer"
-            >
-              <Github size={18} />
-            </a>
-          </div>
-
-
-
-
-          {/* Game Project Trigger */}
-          <motion.button
-            onClick={() =>
-              window.open("https://xavi-003.github.io/mini_game/", "_blank")
-            }
-            aria-label="Play Mini Games Arcade"
-            className="fixed bottom-24 right-4 md:bottom-6 md:right-24 z-50 p-2.5 md:p-3.5 rounded-full backdrop-blur-md border transition-all duration-300 group cursor-pointer animate-glow-cycle-game hover:bg-neon-fuchsia hover:text-white hover:border-neon-fuchsia hover:shadow-[0_0_25px_rgba(232,121,249,0.5)]"
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1.1 }}
-          >
-            <motion.div
-              animate={{ rotate: [0, 15, -15, 0] }}
-              transition={{
-                duration: 2.5,
-                repeat: Infinity,
-                repeatDelay: 1,
-                ease: "easeInOut",
-              }}
-            >
-              <Gamepad2 size={22} aria-hidden="true" />
-            </motion.div>
-          </motion.button>
-
-          {/* Chat Trigger (Fixed Bottom Right) - Hide on Contact page */}
-          <AnimatePresence>
-            {view !== "contact" && (
-              <motion.button
-                key="chat-trigger"
-                onClick={() => navigateToView("contact")}
-                aria-label="Open AI Assistant Chat"
-                className="fixed bottom-36 right-4 md:bottom-6 md:right-6 z-50 p-2.5 md:p-3.5 rounded-full backdrop-blur-md border transition-all duration-300 group cursor-pointer animate-glow-cycle-chat hover:bg-neon-violet hover:text-white hover:border-neon-violet hover:shadow-[0_0_25px_rgba(124,58,237,0.5)]"
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                initial={{ opacity: 0, x: 20, scale: 0 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0, transition: { duration: 0.3 } }}
-                transition={{ delay: 1 }}
-              >
-                <motion.div
-                  animate={{ y: [0, -4, 0] }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                >
-                  <MessageCircle size={22} aria-hidden="true" />
-                </motion.div>
-              </motion.button>
-            )}
-          </AnimatePresence>
+          {view === "contact" && (
+            <ErrorBoundary>
+              <Suspense fallback={null}>
+                <AIChat />
+              </Suspense>
+            </ErrorBoundary>
+          )}
         </div>
-      )}
-    </>
+      </main>
+
+      {/* Responsive Top Header (prevents overlap down to 320px) */}
+      <header className="fixed top-0 inset-x-0 z-50 flex items-center justify-between gap-2 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none">
+        <button
+          type="button"
+          onClick={() => navigateToView("hero")}
+          aria-label="Go to home section"
+          className="pointer-events-auto relative flex items-center gap-2 min-h-11 px-3 py-1.5 rounded-full bg-[#0a0015]/88 md:bg-neon-dark/50 md:backdrop-blur-md border animate-glow-cycle-logo transition-transform duration-200 hover:scale-[1.03] cursor-pointer shrink-0"
+        >
+          <span className="font-display font-bold text-sm md:text-base tracking-wide">
+            <span className="hidden min-[380px]:inline bg-gradient-to-r from-cyan-300 via-fuchsia-300 via-60% to-violet-300 bg-clip-text text-transparent">
+              Antony Xavier
+            </span>
+            <span className="min-[380px]:hidden bg-gradient-to-r from-cyan-300 via-fuchsia-300 to-violet-300 bg-clip-text text-transparent">
+              AX
+            </span>
+          </span>
+          <span className="hidden min-[360px]:inline-block text-[10px] md:text-xs px-1.5 py-0.5 rounded bg-white/5 border border-current text-current font-mono font-bold">
+            DEV
+          </span>
+        </button>
+
+        <div className="pointer-events-auto flex items-center gap-2 md:gap-3 shrink-0">
+          <a
+            href="https://xavi-003.github.io/blog/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View Blog"
+            className="w-11 h-11 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-[#0a0015]/88 md:bg-amber-500/10 md:backdrop-blur-md border border-amber-500/35 text-amber-400 hover:bg-amber-400 hover:text-black hover:border-amber-400 transition-colors duration-200 cursor-pointer"
+          >
+            <BookOpen size={18} aria-hidden="true" />
+          </a>
+          <a
+            href="https://www.linkedin.com/in/antony-xavier-4b5019333/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View LinkedIn Profile"
+            className="w-11 h-11 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-[#0a0015]/88 md:bg-sky-500/10 md:backdrop-blur-md border border-sky-500/35 text-sky-400 hover:bg-sky-400 hover:text-white hover:border-sky-400 transition-colors duration-200 cursor-pointer"
+          >
+            <Linkedin size={18} aria-hidden="true" />
+          </a>
+          <a
+            href="https://github.com/Xavi-003/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View GitHub Profile"
+            className="w-11 h-11 md:w-10 md:h-10 rounded-full flex items-center justify-center bg-[#0a0015]/88 md:bg-white/10 md:backdrop-blur-md border border-white/25 text-white hover:bg-white hover:text-black hover:border-white transition-colors duration-200 cursor-pointer"
+          >
+            <Github size={18} aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
+      {/* Sticky Navigation */}
+      <Navigation
+        currentView={view}
+        onChangeView={navigateToView}
+        onPrefetchView={prefetchView}
+      />
+
+      {/* Floating Action Stack (collision-free across mobile, notch, and desktop) */}
+      <div className="fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 md:right-6 z-50 flex flex-col gap-2 md:flex-row-reverse md:gap-3">
+        {view !== "contact" && (
+          <button
+            type="button"
+            onClick={() => navigateToView("contact")}
+            onPointerEnter={() => prefetchView("contact")}
+            onFocus={() => prefetchView("contact")}
+            aria-label="Open AI Assistant Chat"
+            className="w-11 h-11 md:w-13 md:h-13 flex items-center justify-center rounded-full bg-[#0a0015]/90 md:backdrop-blur-md border transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer animate-glow-cycle-chat"
+          >
+            <span className="fab-bob inline-flex">
+              <MessageCircle size={20} aria-hidden="true" />
+            </span>
+          </button>
+        )}
+
+        <a
+          href="https://xavi-003.github.io/mini_game/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Play Mini Games Arcade"
+          className="w-11 h-11 md:w-13 md:h-13 flex items-center justify-center rounded-full bg-[#0a0015]/90 md:backdrop-blur-md border transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer animate-glow-cycle-game"
+        >
+          <span className="fab-wiggle inline-flex">
+            <Gamepad2 size={20} aria-hidden="true" />
+          </span>
+        </a>
+      </div>
+    </div>
   );
 }
 

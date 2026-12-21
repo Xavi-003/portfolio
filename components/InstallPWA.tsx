@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Download } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -6,47 +6,28 @@ interface BeforeInstallPromptEvent extends Event {
     userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-export const InstallPWA: React.FC = () => {
-    const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-    const [isInstalled, setIsInstalled] = useState(false);
+interface InstallPWAProps {
+    deferredPrompt: BeforeInstallPromptEvent;
+    onInstalled: () => void;
+}
 
-    useEffect(() => {
-        const handler = (e: Event) => {
-            e.preventDefault();
-            setDeferredPrompt(e as BeforeInstallPromptEvent);
-        };
-
-        window.addEventListener('beforeinstallprompt', handler);
-
-        if (window.matchMedia('(display-mode: standalone)').matches) {
-            setIsInstalled(true);
-        }
-
-        return () => {
-            window.removeEventListener('beforeinstallprompt', handler);
-        };
-    }, []);
-
+export const InstallPWA: React.FC<InstallPWAProps> = ({ deferredPrompt, onInstalled }) => {
     const handleInstallClick = async () => {
-        if (!deferredPrompt) return;
-
-        deferredPrompt.prompt();
+        await deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
-
         if (outcome === 'accepted') {
-            setDeferredPrompt(null);
+            onInstalled();
         }
     };
 
-    if (!deferredPrompt || isInstalled) return null;
-
     return (
         <button
+            type="button"
             onClick={handleInstallClick}
             aria-label="Install Progressive Web App"
-            className="fixed bottom-6 left-6 z-50 flex items-center gap-2 px-4 py-3 bg-neon-violet text-white rounded-full shadow-lg hover:bg-neon-purple transition-all duration-300 motion-safe:animate-bounce"
+            className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-3 md:bottom-6 md:left-6 z-50 flex items-center gap-2 min-h-11 px-4 py-2.5 bg-neon-violet text-white rounded-full shadow-lg hover:bg-neon-purple transition-colors duration-200 cursor-pointer text-sm"
         >
-            <Download size={20} />
+            <Download size={18} aria-hidden="true" />
             <span className="font-semibold">Install App</span>
         </button>
     );

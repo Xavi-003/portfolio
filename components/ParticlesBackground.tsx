@@ -9,15 +9,19 @@ const ParticlesBackground: React.FC = () => {
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    let animFrameId: number;
+    let animFrameId = 0;
+    let resizeRafId: number | null = null;
+    let initIdleId: number | null = null;
+    let initTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
     let width = 0;
     let height = 0;
-    
-    // Web Development specific symbols & SVGs
+    let staticOnly = true;
+
     const symbols = ['</>', '{}', '[]', '()', '=>', '||', '&&', '===', '!=', '??', '...', '01'];
     const colors = ['#a78bfa', '#e879f9', '#ffffff', '#818cf8', '#2dd4bf'];
 
-    const iconUrls = [
+    const desktopIconUrls = [
       // JS
       'data:image/svg+xml;charset=utf-8,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"%3E%3Cpath fill="%23F7DF1E" d="M0 0h128v128H0z"/%3E%3Cpath d="M67.312 108.25c-5.062 5.062-15.375 7.688-29.25 7.688-12.188 0-21.75-2.062-28.5-6.188l6.375-13.688c5.438 3.562 14.25 5.812 21.375 5.812 5.625 0 8.812-1.312 8.812-4.312 0-3-2.438-4.125-9.375-6.375-11.812-3.562-19.688-7.5-19.688-18.75 0-11.25 8.25-18.562 21.75-18.562 10.875 0 18.75 2.625 24 5.812l-5.812 13.5c-4.5-2.625-11.25-4.875-17.438-4.875-5.062 0-7.875 1.5-7.875 4.125 0 3 2.625 3.938 10.312 6.375 12 3.75 18.75 8.625 18.75 18.562 0 4.875-1.125 8.625-3.375 10.875zm48.188-3.375c-4.688 4.312-12.75 6.938-23.062 6.938-12.938 0-22.312-3.375-27.562-7.5l6-13.875c5.062 3.375 13.125 6.375 21 6.375 6 0 9-1.5 9-4.312 0-2.812-2.438-4.312-9.75-6.562-12-3.75-19.688-7.875-19.688-18.75 0-10.875 8.25-18.562 21.938-18.562 10.688 0 18.562 2.625 23.812 5.625l-5.812 13.688c-4.312-2.625-11.062-4.688-17.062-4.688-5.062 0-7.875 1.688-7.875 4.312 0 2.812 2.625 4.125 10.125 6.562 12.188 3.938 18.938 8.812 18.938 18.75 0 5.25-1.5 9.375-4.312 11.812z"/%3E%3C/svg%3E',
       // TS
@@ -33,11 +37,6 @@ const ParticlesBackground: React.FC = () => {
     ];
 
     const icons: HTMLImageElement[] = [];
-    iconUrls.forEach(url => {
-      const img = new Image();
-      img.src = url;
-      icons.push(img);
-    });
 
     interface CodeParticle {
       type: 'text' | 'icon';
@@ -55,123 +54,206 @@ const ParticlesBackground: React.FC = () => {
     }
 
     let particles: CodeParticle[] = [];
-
-    const updateSize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      
-      if (particles.length === 0) {
-        initParticles();
-      } else {
-        // Reposition out of bound particles to fit the new viewport layout
-        particles.forEach(p => {
-          if (p.x > width + 40) p.x = Math.random() * width;
-          if (p.y > height + 40) p.y = Math.random() * height;
-        });
-      }
-    };
+    let lastFont = "";
 
     const initParticles = () => {
       particles = [];
-      const particleCount = Math.min(Math.floor((width * height) / 25000), 55);
+      const particleCount = staticOnly
+        ? 16
+        : Math.min(Math.floor((width * height) / 25000), 48);
+
       for (let i = 0; i < particleCount; i++) {
-        const isIcon = Math.random() > 0.45; // ~55% chance for an icon
+        const isIcon = !staticOnly && icons.length > 0 && Math.random() > 0.45;
         particles.push({
           type: isIcon ? 'icon' : 'text',
           x: Math.random() * width,
           y: Math.random() * height,
-          size: isIcon ? Math.random() * 20 + 20 : Math.random() * 12 + 10,
+          size: isIcon ? Math.random() * 20 + 20 : Math.round(Math.random() * 10 + 11),
           vx: (Math.random() - 0.5) * 0.4,
           vy: (Math.random() - 0.5) * 0.4,
-          alpha: isIcon ? Math.random() * 0.4 + 0.2 : Math.random() * 0.3 + 0.1,
+          alpha: isIcon ? Math.random() * 0.4 + 0.2 : Math.random() * 0.28 + 0.12,
           symbol: symbols[Math.floor(Math.random() * symbols.length)],
           color: colors[Math.floor(Math.random() * colors.length)],
-          iconIndex: Math.floor(Math.random() * icons.length),
+          iconIndex: icons.length > 0 ? Math.floor(Math.random() * icons.length) : 0,
           rotation: Math.random() * Math.PI * 2,
           vRot: (Math.random() - 0.5) * 0.015
         });
       }
     };
 
-    window.addEventListener("resize", updateSize);
-    updateSize();
-
-    const render = () => {
+    const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
-      
-      // Draw Connections
-      ctx.lineWidth = 0.5;
-      const maxDist = 160;
-      const maxDistSq = maxDist * maxDist;
-      
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const distSq = dx * dx + dy * dy;
 
-          if (distSq < maxDistSq) {
-            const dist = Math.sqrt(distSq);
-            ctx.globalAlpha = (1 - dist / maxDist) * 0.15;
-            ctx.strokeStyle = particles[i].color;
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.stroke();
+      // Draw connections only on animated desktop mode
+      if (!staticOnly) {
+        ctx.lineWidth = 0.5;
+        const maxDist = 160;
+        const maxDistSq = maxDist * maxDist;
+
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < maxDistSq) {
+              const dist = Math.sqrt(distSq);
+              ctx.globalAlpha = (1 - dist / maxDist) * 0.15;
+              ctx.strokeStyle = particles[i].color;
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
           }
         }
       }
-      
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rotation += p.vRot;
+        if (!staticOnly) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.vRot;
 
-        if (p.x < -40) p.x = width + 40;
-        if (p.x > width + 40) p.x = -40;
-        if (p.y < -40) p.y = height + 40;
-        if (p.y > height + 40) p.y = -40;
+          if (p.x < -40) p.x = width + 40;
+          if (p.x > width + 40) p.x = -40;
+          if (p.y < -40) p.y = height + 40;
+          if (p.y > height + 40) p.y = -40;
+        }
 
         ctx.globalAlpha = p.alpha;
-        
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rotation);
-        
+
         if (p.type === 'text') {
-            ctx.fillStyle = p.color;
-            ctx.font = `bold ${p.size}px "JetBrains Mono", monospace`;
-            ctx.fillText(p.symbol, 0, 0);
-        } else if (p.type === 'icon') {
-            const img = icons[p.iconIndex];
-            if (img.complete && img.naturalWidth > 0) {
-                // Draw image perfectly centered
-                ctx.drawImage(img, -p.size/2, -p.size/2, p.size, p.size);
-            }
+          ctx.fillStyle = p.color;
+          const font = `bold ${p.size}px "JetBrains Mono", monospace`;
+          if (font !== lastFont) {
+            ctx.font = font;
+            lastFont = font;
+          }
+          ctx.fillText(p.symbol, 0, 0);
+        } else {
+          const img = icons[p.iconIndex];
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.drawImage(img, -p.size / 2, -p.size / 2, p.size, p.size);
+          }
         }
-        
+
         ctx.restore();
       }
 
       ctx.globalAlpha = 1;
+    };
+
+    const updateSize = (force = false) => {
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      // Ignore small vertical address-bar resize jitters on mobile
+      if (!force && width > 0 && Math.abs(nextW - width) < 20 && Math.abs(nextH - height) < 100) {
+        return;
+      }
+      width = canvas.width = nextW;
+      height = canvas.height = nextH;
+
+      if (particles.length === 0) {
+        initParticles();
+      } else {
+        particles.forEach((p) => {
+          if (p.x > width + 40) p.x = Math.random() * width;
+          if (p.y > height + 40) p.y = Math.random() * height;
+        });
+      }
+
+      if (staticOnly) {
+        drawFrame();
+      }
+    };
+
+    const handleResize = () => {
+      if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = null;
+        updateSize();
+      });
+    };
+
+    const render = () => {
+      if (disposed || document.hidden) {
+        animFrameId = 0;
+        return;
+      }
+      drawFrame();
       animFrameId = requestAnimationFrame(render);
     };
 
-    animFrameId = requestAnimationFrame(render);
+    const handleVisibilityChange = () => {
+      if (staticOnly) return;
+      if (document.hidden) {
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = 0;
+        }
+      } else if (!animFrameId && !disposed) {
+        animFrameId = requestAnimationFrame(render);
+      }
+    };
+
+    const start = () => {
+      if (disposed) return;
+      // Read viewport/media queries only inside deferred callback to avoid mount-time forced reflow
+      const isMobileOrCoarse =
+        window.matchMedia("(max-width: 767px)").matches ||
+        window.matchMedia("(pointer: coarse)").matches;
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      staticOnly = isMobileOrCoarse || prefersReducedMotion;
+
+      if (!staticOnly) {
+        desktopIconUrls.forEach((url) => {
+          const img = new Image();
+          img.src = url;
+          icons.push(img);
+        });
+      }
+      updateSize(true);
+      window.addEventListener("resize", handleResize, { passive: true });
+      if (staticOnly) {
+        drawFrame();
+      } else {
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        if (!document.hidden) {
+          animFrameId = requestAnimationFrame(render);
+        }
+      }
+    };
+
+    // Defer canvas init until after initial paint so LCP/TBT stay fast
+    if ("requestIdleCallback" in window) {
+      initIdleId = window.requestIdleCallback(start, { timeout: 1200 });
+    } else {
+      initTimeoutId = setTimeout(start, 100);
+    }
 
     return () => {
-      window.removeEventListener("resize", updateSize);
-      cancelAnimationFrame(animFrameId);
+      disposed = true;
+      window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (initIdleId !== null) window.cancelIdleCallback(initIdleId);
+      if (initTimeoutId !== null) clearTimeout(initTimeoutId);
+      if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
+      if (animFrameId) cancelAnimationFrame(animFrameId);
     };
   }, []);
 
   return (
     <canvas
       ref={canvasRef}
+      aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-[-5]"
     />
   );

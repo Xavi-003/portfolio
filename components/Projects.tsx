@@ -1,7 +1,7 @@
 import React, { useState, useRef, MouseEvent, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Project } from '../types';
-import { ExternalLink, Github, X, ArrowUpRight, Code2, Layers, ChevronLeft, ChevronRight, TrendingUp, Terminal, Cpu, Lock, Play, Activity } from 'lucide-react';
+import { ExternalLink, Github, X, ArrowUpRight, Code2, Layers, ChevronLeft, ChevronRight, TrendingUp, Terminal, Cpu, Lock, Play, Pause, Activity } from 'lucide-react';
 
 const projects: Project[] = [
   {
@@ -216,16 +216,6 @@ self.addEventListener('install', (event) => {
 
 // --- Optimized Animated Visual Components ---
 
-// Generate candle data once on mount, not on every render
-const useCandleData = () => {
-  return React.useMemo(() =>
-    [...Array(8)].map(() => ({
-      height: Math.random() * 60 + 20,
-      isGreen: Math.random() > 0.4
-    })),
-    []);
-};
-
 const TradingChartVisual = React.memo(() => {
   const [price, setPrice] = useState(64231.45);
   const [percentChange, setPercentChange] = useState(2.45);
@@ -237,6 +227,7 @@ const TradingChartVisual = React.memo(() => {
 
   useEffect(() => {
     const interval = setInterval(() => {
+      if (document.hidden) return;
       const diff = (Math.random() - 0.48) * 15;
       setPrice(prev => {
         const next = Number((prev + diff).toFixed(2));
@@ -296,7 +287,7 @@ const TradingChartVisual = React.memo(() => {
             <path d="M 0 80 Q 20 40 40 60 T 80 30 T 100 45" fill="none" stroke="#f97316" strokeWidth="1.2" />
             
             {/* Live pulsing dot */}
-            <circle cx="100" cy="45" r="2" fill="#f97316" className="animate-pulse" />
+            <circle cx="100" cy="45" r="2" fill="#f97316" className="motion-safe:animate-pulse" />
           </svg>
           <div className="absolute top-1 left-2 text-[7px] text-gray-500 uppercase tracking-widest font-bold">SPOT MARKET</div>
         </div>
@@ -451,6 +442,16 @@ const BotVisual = React.memo(() => {
     'SCAN: Arbitrage opportunities ok.'
   ]);
 
+  const barKeyframes = useMemo(
+    () =>
+      [...Array(16)].map(() => [
+        Math.random() * 0.7 + 0.3,
+        Math.random() * 0.7 + 0.3,
+        Math.random() * 0.7 + 0.3,
+      ]),
+    []
+  );
+
   useEffect(() => {
     const logPool = [
       'SCAN: Spreads checked: OK',
@@ -464,6 +465,7 @@ const BotVisual = React.memo(() => {
     ];
 
     const interval = setInterval(() => {
+      if (document.hidden) return;
       setLogs(l => {
         const nextLog = `[${new Date().toLocaleTimeString('en-US', { hour12: false })}] ` + logPool[Math.floor(Math.random() * logPool.length)];
         return [...l.slice(1), nextLog];
@@ -485,7 +487,7 @@ const BotVisual = React.memo(() => {
           <span className="text-white font-bold tracking-wide">algobot-prime@core:~</span>
         </div>
         <div className="flex items-center gap-1">
-          <span className="w-1 h-1 rounded-full bg-cyan-400 animate-ping" />
+          <span className="w-1 h-1 rounded-full bg-cyan-400 motion-safe:animate-ping" />
           <span className="text-cyan-400/80 text-[7px]">RUNNING</span>
         </div>
       </div>
@@ -526,18 +528,12 @@ const BotVisual = React.memo(() => {
 
       {/* Running graph at the bottom */}
       <div className="mt-2 h-8 flex items-end gap-0.5 px-1 bg-cyan-950/5 border-t border-cyan-950/20 pt-1 shrink-0 justify-between">
-        {[...Array(16)].map((_, i) => (
+        {barKeyframes.map((scaleY, i) => (
           <motion.div
             key={i}
             className="w-full h-full bg-cyan-500/30 rounded-t-sm"
             style={{ transformOrigin: "bottom", willChange: "transform" }}
-            animate={{
-              scaleY: [
-                Math.random() * 0.7 + 0.3,
-                Math.random() * 0.7 + 0.3,
-                Math.random() * 0.7 + 0.3
-              ]
-            }}
+            animate={{ scaleY }}
             transition={{
               duration: 2,
               repeat: Infinity,
@@ -568,6 +564,7 @@ const ChatVisual = React.memo(() => {
     ];
 
     const interval = setInterval(() => {
+      if (document.hidden) return;
       setMessages(m => {
         // Reset if we show everything
         if (m.length >= 6) {
@@ -686,6 +683,7 @@ const GameVisual = React.memo(() => {
 
   useEffect(() => {
     const gameLoop = setInterval(() => {
+      if (document.hidden) return;
       setObstacles(prev => {
         return prev.map(obs => {
           let nextY = obs.y + 1;
@@ -829,12 +827,28 @@ interface ProjectCardProps {
   onCenterClick: () => void;
   isActive: boolean;
   position: 'left' | 'center' | 'right' | 'hidden' | 'static';
+  slideOffset?: number;
 }
 
-const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, onCenterClick, isActive, position }) => {
+const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, onCenterClick, isActive, position, slideOffset = 380 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const borderRef = useRef<HTMLDivElement>(null);
   const rectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const moveFrameId = useRef<number | null>(null);
+  const [inView, setInView] = useState(project.id === 1);
+
+  // Only run live simulations for mobile static cards when near viewport
+  useEffect(() => {
+    if (position !== 'static' || !ref.current || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setInView(entries[0]?.isIntersecting ?? false);
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [position]);
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -895,17 +909,18 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
     const clientY = e.clientY;
 
     moveFrameId.current = requestAnimationFrame(() => {
+      moveFrameId.current = null;
       const mouseX = (clientX - left) / width - 0.5;
       const mouseY = (clientY - top) / height - 0.5;
       x.set(mouseX);
       y.set(mouseY);
 
-      // Directly update CSS properties on the ref to update the border spotlight
-      if (ref.current) {
+      // Update CSS properties directly on the border element (non-inheriting) to avoid subtree style recalc
+      if (borderRef.current) {
         const px = ((clientX - left) / width) * 100;
         const py = ((clientY - top) / height) * 100;
-        ref.current.style.setProperty('--mouse-x', `${px}%`);
-        ref.current.style.setProperty('--mouse-y', `${py}%`);
+        borderRef.current.style.setProperty('--mouse-x', `${px}%`);
+        borderRef.current.style.setProperty('--mouse-y', `${py}%`);
       }
     });
   }, [isActive, x, y]);
@@ -929,16 +944,27 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
   }, []);
 
   const variants = useMemo(() => ({
-    center: { x: 0, scale: 1, opacity: 1, zIndex: 30, filter: 'blur(0px)' },
-    left: { x: -380, scale: 0.85, opacity: 0.5, zIndex: 20, filter: 'blur(2px)' },
-    right: { x: 380, scale: 0.85, opacity: 0.5, zIndex: 20, filter: 'blur(2px)' },
-    hidden: { x: 0, scale: 0.5, opacity: 0, zIndex: 10, filter: 'blur(10px)' },
-    static: { x: 0, scale: 1, opacity: 1, zIndex: 10, filter: 'blur(0px)' }
-  }), []);
+    center: { x: 0, scale: 1, opacity: 1, zIndex: 30 },
+    left: { x: -slideOffset, scale: 0.85, opacity: 0.45, zIndex: 20 },
+    right: { x: slideOffset, scale: 0.85, opacity: 0.45, zIndex: 20 },
+    hidden: { x: 0, scale: 0.5, opacity: 0, zIndex: 10 },
+    static: { x: 0, scale: 1, opacity: 1, zIndex: 10 }
+  }), [slideOffset]);
+
+  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (isActive) onClick();
+      else onCenterClick();
+    }
+  };
 
   return (
     <motion.div
       ref={ref}
+      role="button"
+      tabIndex={position === 'hidden' ? -1 : 0}
+      aria-label={`Inspect ${project.title} project details`}
       {...(position !== 'static' ? { layoutId: `card-container-${project.id}` } : {})}
       initial="hidden"
       animate={position}
@@ -948,6 +974,7 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={isActive ? onClick : onCenterClick}
+      onKeyDown={handleCardKeyDown}
       style={{
         rotateX: isActive ? rotateX : 0,
         rotateY: isActive ? rotateY : 0,
@@ -958,17 +985,17 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       } as React.CSSProperties}
       className="w-full max-w-md cursor-pointer perspective-1000 mx-auto"
     >
-      {/* Ambient backdrop glow */}
+      {/* Ambient backdrop glow (pure radial gradient, no CSS blur filter) */}
       {isActive && position !== 'static' && (
         <motion.div
-          className="absolute -inset-8 rounded-[3rem] blur-3xl opacity-15 pointer-events-none -z-10"
+          className="absolute -inset-12 rounded-[3rem] pointer-events-none -z-10"
           style={{
             background: `radial-gradient(circle, ${theme.glow} 0%, transparent 70%)`,
             willChange: 'transform, opacity',
           }}
           animate={{
             scale: [0.95, 1.08, 0.95],
-            opacity: [0.12, 0.18, 0.12]
+            opacity: [0.18, 0.28, 0.18]
           }}
           transition={{
             duration: 5,
@@ -979,7 +1006,11 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
       )}
 
       {/* Main Card Element */}
-      <div className="project-card-border relative h-[450px] w-full rounded-3xl bg-[#0f0518] border border-white/10 overflow-hidden shadow-2xl transition-colors duration-500 group">
+      <div
+        ref={borderRef}
+        style={{ '--glow-color': theme.glow } as React.CSSProperties}
+        className="project-card-border relative min-h-[420px] sm:h-[450px] w-full rounded-3xl bg-[#0f0518] border border-white/10 overflow-hidden shadow-2xl transition-colors duration-500 group"
+      >
 
         {/* Hover Radial Spotlight on GPU layer */}
         {isActive && (
@@ -1003,8 +1034,8 @@ const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, onClick, 
         >
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0f0518] z-20" />
 
-          {/* Render active simulation animations, and static representations for side cards */}
-          {(isActive || position === 'static') ? (
+          {/* Render active simulation animations only when active (desktop) or in view (mobile) */}
+          {(position === 'static' ? inView : isActive) ? (
             project.id === 1 ? (
               <TradingChartVisual />
             ) : project.id === 2 ? (
@@ -1073,6 +1104,20 @@ const Projects: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHoveringCard, setIsHoveringCard] = useState(false);
+  const [slideOffset, setSlideOffset] = useState(() =>
+    typeof window === 'undefined' ? 380 : window.innerWidth >= 1280 ? 380 : window.innerWidth >= 1024 ? 320 : 230
+  );
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const updateOffset = () => {
+      const w = window.innerWidth;
+      setSlideOffset(w >= 1280 ? 380 : w >= 1024 ? 320 : 230);
+    };
+    window.addEventListener('resize', updateOffset, { passive: true });
+    return () => window.removeEventListener('resize', updateOffset);
+  }, []);
 
   const nextSlide = useCallback(() => {
     setCurrentIndex((prev) => (prev + 1) % projects.length);
@@ -1082,22 +1127,36 @@ const Projects: React.FC = () => {
     setCurrentIndex((prev) => (prev - 1 + projects.length) % projects.length);
   }, []);
 
-  // Auto-slide logic
+  // Auto-slide logic (respects pause control, modal state, hover, and hidden tab)
   useEffect(() => {
     if (selectedId !== null || isPaused || isHoveringCard) return;
 
     const interval = setInterval(() => {
+      if (document.hidden) return;
       setCurrentIndex((prev) => (prev + 1) % projects.length);
     }, 4500);
 
     return () => clearInterval(interval);
   }, [selectedId, isPaused, isHoveringCard]);
 
-  // Reset tab to overview when modal shifts projects
+  // Reset tab, manage Escape close, and move/restore focus for modal dialog
   useEffect(() => {
-    if (selectedId !== null) {
-      setActiveModalTab('overview');
+    if (selectedId === null) {
+      previousFocusRef.current?.focus();
+      previousFocusRef.current = null;
+      return;
     }
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    setActiveModalTab('overview');
+    requestAnimationFrame(() => closeButtonRef.current?.focus());
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedId]);
 
   const getProjectPosition = useCallback((index: number): 'left' | 'center' | 'right' | 'hidden' => {
@@ -1120,7 +1179,7 @@ const Projects: React.FC = () => {
   }, [selectedId]);
 
   return (
-    <section className="w-full min-h-screen lg:h-screen flex flex-col items-center justify-center px-4 py-8 lg:py-0 relative z-10 overflow-hidden select-none">
+    <section className="w-full min-h-dvh lg:h-dvh flex flex-col items-center justify-center px-4 pt-20 pb-28 lg:py-0 relative z-10 overflow-x-clip select-none">
       <div className="w-full max-w-7xl flex flex-col items-center">
         <div className="mb-6 md:mb-8 relative text-center">
           <motion.h2
@@ -1164,26 +1223,28 @@ const Projects: React.FC = () => {
                   onCenterClick={() => setCurrentIndex(index)}
                   isActive={index === currentIndex}
                   position={getProjectPosition(index)}
+                  slideOffset={slideOffset}
                 />
               </div>
             ))}
           </div>
 
           <button
+            type="button"
             onClick={nextSlide}
             aria-label="Next project"
-            className="absolute right-0 z-40 p-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-neon-violet/50 transition-all text-white cursor-pointer"
+            className="absolute right-0 z-40 p-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-neon-violet/50 transition-colors text-white cursor-pointer"
           >
             <ChevronRight size={24} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Mobile Vertical List with Scroll entrance effects */}
-        <div className="flex md:hidden flex-col gap-12 w-full">
-          {projects.map((project) => (
+        {/* Mobile Vertical List with content-visibility containment below first card */}
+        <div className="flex md:hidden flex-col gap-10 w-full">
+          {projects.map((project, index) => (
             <div
               key={project.id}
-              className="scroll-reveal-card"
+              className={index === 0 ? "scroll-reveal-card" : "scroll-reveal-card mobile-project-card-slot"}
             >
               <ProjectCard
                 project={project}
@@ -1196,21 +1257,42 @@ const Projects: React.FC = () => {
           ))}
         </div>
 
-        {/* Slide Indicators (Desktop Only) */}
-        <div className="hidden md:flex gap-2 mt-4">
-          {projects.map((_, idx) => (
+        {/* Slide Indicators & Pause Control (Desktop Only) */}
+        <div className="hidden md:flex items-center gap-1 mt-4">
+          {projects.map((project, idx) => (
             <button
-              key={idx}
+              key={project.id}
+              type="button"
               onClick={() => setCurrentIndex(idx)}
-              className={`w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-8 bg-neon-fuchsia' : 'bg-white/20 hover:bg-white/40'}`}
-            />
+              aria-label={`Show project ${project.title}`}
+              aria-current={idx === currentIndex ? 'true' : undefined}
+              className="min-w-6 min-h-6 flex items-center justify-center cursor-pointer rounded-full"
+            >
+              <span
+                className={`h-2.5 rounded-full transition-all duration-300 ${idx === currentIndex ? 'w-8 bg-neon-fuchsia' : 'w-2.5 bg-white/30 hover:bg-white/50'}`}
+              />
+            </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setIsPaused((p) => !p)}
+            aria-label={isPaused ? 'Play project carousel' : 'Pause project carousel'}
+            className="ml-2 w-8 h-8 rounded-full flex items-center justify-center bg-white/5 border border-white/15 text-gray-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+          >
+            {isPaused ? <Play size={12} aria-hidden="true" /> : <Pause size={12} aria-hidden="true" />}
+          </button>
         </div>
       </div>
 
       <AnimatePresence mode="wait">
         {selectedId && activeTheme && (
-          <div key={`modal-${selectedId}`} className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 md:p-8">
+          <div
+            key={`modal-${selectedId}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`project-modal-title-${selectedId}`}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 md:p-8"
+          >
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -1218,7 +1300,7 @@ const Projects: React.FC = () => {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
               onClick={() => setSelectedId(null)}
-              className="absolute inset-0 bg-[#05010a]/95 backdrop-blur-xl"
+              className="absolute inset-0 bg-[#05010a]/95 md:backdrop-blur-md"
             />
 
             {/* Modal Container */}
@@ -1226,24 +1308,26 @@ const Projects: React.FC = () => {
               layoutId={`card-container-${selectedId}`}
               initial={{ scale: 0.85, opacity: 0, rotateX: 8 }}
               animate={{ scale: 1, opacity: 1, rotateX: 0 }}
-              exit={{ scale: 0.9, opacity: 0, filter: 'blur(10px)' }}
+              exit={{ scale: 0.9, opacity: 0 }}
               transition={{
                 type: 'spring',
                 stiffness: 280,
                 damping: 28
               }}
-              className="w-full max-w-6xl bg-[#0f0518] rounded-[2rem] overflow-hidden border border-white/10 relative shadow-[0_0_80px_rgba(124,58,237,0.3)] flex flex-col lg:flex-row max-h-[85vh] z-50 ring-1 ring-white/10"
+              className="w-full max-w-6xl bg-[#0f0518] rounded-[2rem] overflow-hidden border border-white/10 relative shadow-[0_0_80px_rgba(124,58,237,0.3)] flex flex-col lg:flex-row max-h-[90dvh] z-50 ring-1 ring-white/10"
               style={{ willChange: 'transform, opacity' }}
             >
               {/* Close Button */}
               <motion.button
+                ref={closeButtonRef}
+                type="button"
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
                 exit={{ scale: 0, rotate: 180 }}
                 transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 20 }}
                 onClick={(e) => { e.stopPropagation(); setSelectedId(null); }}
                 aria-label="Close project details"
-                className="absolute top-5 right-5 z-40 p-2.5 bg-black/50 text-white rounded-full hover:bg-white hover:text-black transition-colors backdrop-blur-md border border-white/15 group cursor-pointer"
+                className="absolute top-4 right-4 z-40 w-11 h-11 flex items-center justify-center bg-black/70 text-white rounded-full hover:bg-white hover:text-black transition-colors border border-white/20 group cursor-pointer"
               >
                 <X size={20} aria-hidden="true" className="group-hover:rotate-90 transition-transform duration-300" />
               </motion.button>
@@ -1315,23 +1399,32 @@ const Projects: React.FC = () => {
 
                       {/* Modal Project Title */}
                       <motion.h2
+                        id={`project-modal-title-${project.id}`}
                         layoutId={`card-title-${project.id}`}
-                        className="text-3xl md:text-4xl font-display font-bold mb-4 text-white leading-tight shrink-0"
+                        className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 text-white leading-tight shrink-0"
                         variants={itemVariants}
                       >
                         {project.title}
                       </motion.h2>
 
                       {/* Tab Selection Switcher */}
-                      <motion.div className="flex border-b border-white/10 mb-5 font-mono text-[10px] shrink-0" variants={itemVariants}>
-                        {['overview', 'architecture', 'code'].map((tab) => (
+                      <motion.div
+                        role="tablist"
+                        aria-label="Project details tabs"
+                        className="flex border-b border-white/10 mb-5 font-mono text-[11px] shrink-0 overflow-x-auto"
+                        variants={itemVariants}
+                      >
+                        {(['overview', 'architecture', 'code'] as const).map((tab) => (
                           <button
                             key={tab}
-                            onClick={() => setActiveModalTab(tab as any)}
-                            className={`px-4 py-2 border-b-2 font-bold uppercase transition-colors -mb-[2px] cursor-pointer ${
+                            type="button"
+                            role="tab"
+                            aria-selected={activeModalTab === tab}
+                            onClick={() => setActiveModalTab(tab)}
+                            className={`min-h-10 px-4 py-2 border-b-2 font-bold uppercase transition-colors -mb-[2px] cursor-pointer whitespace-nowrap ${
                               activeModalTab === tab
                                 ? `border-white text-white`
-                                : 'border-transparent text-gray-500 hover:text-white'
+                                : 'border-transparent text-gray-400 hover:text-white'
                             }`}
                           >
                             {tab}
@@ -1343,7 +1436,7 @@ const Projects: React.FC = () => {
                       <motion.div className="flex-1 min-h-0 flex flex-col justify-start" variants={itemVariants}>
                         {activeModalTab === 'overview' && (
                           <div className="flex flex-col gap-5 text-left">
-                            <p className="text-indigo-100/70 leading-relaxed text-sm font-light border-l border-white/20 pl-3">
+                            <p className="text-indigo-100/85 leading-relaxed text-sm font-normal border-l border-white/20 pl-3">
                               {project.description}
                             </p>
                             

@@ -1,17 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef } from 'react';
 
 const CustomCursor: React.FC = () => {
   const cursorRef = useRef<HTMLDivElement>(null);
+  const cursorDotRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
-
-  const [isVisible, setIsVisible] = useState(false);
-  const [isHovering, setIsHovering] = useState(false);
-  const [hoveredTag, setHoveredTag] = useState<string>('');
-
-  const isVisibleRef = useRef(false);
-  const isHoveringRef = useRef(false);
-  const hoveredTagRef = useRef('');
+  const labelPillRef = useRef<HTMLDivElement>(null);
 
   const isTouchDevice = useRef(
     typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
@@ -23,20 +16,38 @@ const CustomCursor: React.FC = () => {
     // Enable custom cursor styles dynamically on successful mount
     document.documentElement.classList.add('custom-cursor-active');
 
-    const moveMouse = (e: MouseEvent) => {
-      if (e.clientX === 0 && e.clientY === 0) return;
+    let isVisible = false;
+    let isHovering = false;
+    let hoveredTag = '';
+    let latestX = -100;
+    let latestY = -100;
+    let rafId: number | null = null;
 
-      // Update coordinates directly in DOM without requestAnimationFrame to eliminate input latency
+    const flushPosition = () => {
+      rafId = null;
       if (cursorRef.current) {
-        cursorRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate3d(-50%, -50%, 0)`;
+        cursorRef.current.style.transform = `translate3d(${latestX - 12}px, ${latestY - 12}px, 0)`;
       }
       if (labelRef.current) {
-        labelRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate3d(20px, 20px, 0)`;
+        labelRef.current.style.transform = `translate3d(${latestX + 20}px, ${latestY + 20}px, 0)`;
       }
-      
-      if (!isVisibleRef.current) {
-        isVisibleRef.current = true;
-        setIsVisible(true);
+      if (!isVisible) {
+        isVisible = true;
+        if (cursorRef.current) {
+          cursorRef.current.style.opacity = '1';
+        }
+      }
+    };
+
+    const moveMouse = (e: PointerEvent | MouseEvent) => {
+      if (e.clientX === 0 && e.clientY === 0) return;
+
+      latestX = e.clientX;
+      latestY = e.clientY;
+
+      // Coalesce high-polling-rate mouse events to one DOM update per vsync frame
+      if (rafId === null) {
+        rafId = requestAnimationFrame(flushPosition);
       }
     };
 
@@ -45,40 +56,65 @@ const CustomCursor: React.FC = () => {
       if (!target || !target.tagName) return;
 
       const tagName = target.tagName.toLowerCase();
+      const closestLink = tagName === 'a' ? target : target.closest('a');
+      const closestButton = tagName === 'button' ? target : target.closest('button');
 
-      const isClickable =
-        tagName === 'a' ||
-        tagName === 'button' ||
-        target.closest('a') !== null ||
-        target.closest('button') !== null ||
+      const nextHovering =
+        closestLink !== null ||
+        closestButton !== null ||
         target.getAttribute('role') === 'button';
 
-      if (isHoveringRef.current !== isClickable) {
-        isHoveringRef.current = isClickable;
-        setIsHovering(isClickable);
+      if (isHovering !== nextHovering) {
+        isHovering = nextHovering;
+        if (cursorDotRef.current) {
+          cursorDotRef.current.style.transform = nextHovering ? 'scale(2.5)' : 'scale(1)';
+        }
       }
 
-      // Determine label tag on boundary changes
+      // Determine label tag on boundary changes without React re-renders
       let tagLabel = '';
-      if (tagName === 'a' || target.closest('a')) tagLabel = '<Link />';
-      else if (tagName === 'button' || target.closest('button')) tagLabel = '<Button />';
+      if (closestLink) tagLabel = '<Link />';
+      else if (closestButton) tagLabel = '<Button />';
       else if (tagName === 'input' || tagName === 'textarea') tagLabel = '<Input />';
       else if (tagName === 'img') tagLabel = '<Img />';
       else if (tagName === 'p' || tagName === 'span' || tagName.startsWith('h')) tagLabel = `<${tagName} />`;
 
-      if (hoveredTagRef.current !== tagLabel) {
-        hoveredTagRef.current = tagLabel;
-        setHoveredTag(tagLabel);
+      if (hoveredTag !== tagLabel) {
+        hoveredTag = tagLabel;
+        if (labelPillRef.current) {
+          labelPillRef.current.textContent = tagLabel;
+          labelPillRef.current.style.opacity = tagLabel ? '1' : '0';
+          labelPillRef.current.style.transform = tagLabel ? 'scale(1)' : 'scale(0.85)';
+        }
       }
     };
 
-    document.addEventListener('mousemove', moveMouse, { passive: true });
+    const mouseLeave = () => {
+      if (isVisible) {
+        isVisible = false;
+        if (cursorRef.current) {
+          cursorRef.current.style.opacity = '0';
+        }
+      }
+      if (hoveredTag) {
+        hoveredTag = '';
+        if (labelPillRef.current) {
+          labelPillRef.current.style.opacity = '0';
+          labelPillRef.current.style.transform = 'scale(0.85)';
+        }
+      }
+    };
+
+    document.addEventListener('pointermove', moveMouse, { passive: true });
     document.addEventListener('mouseover', mouseOver, { passive: true });
+    document.addEventListener('mouseleave', mouseLeave, { passive: true });
 
     return () => {
       document.documentElement.classList.remove('custom-cursor-active');
-      document.removeEventListener('mousemove', moveMouse);
+      document.removeEventListener('pointermove', moveMouse);
       document.removeEventListener('mouseover', mouseOver);
+      document.removeEventListener('mouseleave', mouseLeave);
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -88,30 +124,29 @@ const CustomCursor: React.FC = () => {
 
   return (
     <>
-      {/* Outer Cursor Wrapper - Positioned Directly via JS transforms */}
+      {/* Outer Cursor Wrapper - GPU-composited transform updated once per frame */}
       <div
         ref={cursorRef}
-        className={`fixed top-0 left-0 w-6 h-6 pointer-events-none z-[9999] transition-opacity duration-300 ${isVisible ? 'opacity-100' : 'opacity-0'}`}
+        className="fixed top-0 left-0 w-6 h-6 pointer-events-none z-[9999]"
         style={{
           willChange: 'transform',
           transform: 'translate3d(-100px, -100px, 0)',
+          opacity: 0,
+          transition: 'opacity 0.2s ease-out',
         }}
       >
-        {/* Inner scaling node - Animated on hover using Framer Motion */}
-        <motion.div
+        <div
+          ref={cursorDotRef}
           className="w-full h-full bg-white rounded-full"
-          animate={{
-            scale: isHovering ? 2.5 : 1,
-          }}
-          transition={{
-            type: 'spring',
-            stiffness: 400,
-            damping: 25,
+          style={{
+            willChange: 'transform',
+            transform: 'scale(1)',
+            transition: 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
       </div>
 
-      {/* Label Wrapper - Positioned Directly */}
+      {/* Label Wrapper - No backdrop-blur to avoid GPU readback on every mouse frame */}
       <div
         ref={labelRef}
         className="fixed top-0 left-0 pointer-events-none z-[9999]"
@@ -120,17 +155,16 @@ const CustomCursor: React.FC = () => {
           transform: 'translate3d(-100px, -100px, 0)',
         }}
       >
-        {/* Inner Label content - Animated on appearance */}
-        <motion.div
-          className="px-2 py-1 bg-white/10 backdrop-blur-md rounded text-[10px] font-mono text-white whitespace-nowrap border border-white/20"
-          animate={{
-            opacity: hoveredTag ? 1 : 0,
-            scale: hoveredTag ? 1 : 0.8,
+        <div
+          ref={labelPillRef}
+          className="px-2 py-1 bg-[#0a0015]/85 rounded text-[10px] font-mono text-white whitespace-nowrap border border-white/20"
+          style={{
+            willChange: 'transform, opacity',
+            opacity: 0,
+            transform: 'scale(0.85)',
+            transition: 'opacity 0.12s ease-out, transform 0.12s ease-out',
           }}
-          transition={{ duration: 0.15 }}
-        >
-          {hoveredTag}
-        </motion.div>
+        />
       </div>
     </>
   );

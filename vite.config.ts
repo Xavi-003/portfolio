@@ -59,8 +59,8 @@ export default defineConfig(({ mode }) => {
           theme_color: "#7c3aed",
           background_color: "#05010a",
           display: "standalone",
-          start_url: "/",
-          scope: "/",
+          start_url: "./",
+          scope: "./",
           description: "Antony Xavier's Personal Portfolio",
           orientation: "portrait",
           icons: [
@@ -84,8 +84,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      target: "es2022",
       chunkSizeWarningLimit: 800,
-      modulePreload: false,
       minify: "terser",
       terserOptions: {
         compress: {
@@ -95,11 +95,21 @@ export default defineConfig(({ mode }) => {
       },
       rollupOptions: {
         output: {
-          manualChunks: {
-            "react-vendor": ["react", "react-dom"],
-            framer: ["framer-motion"],
-            icons: ["lucide-react"],
-            charts: ["recharts"]
+          manualChunks(id) {
+            if (!id.includes("node_modules")) return;
+            if (
+              id.includes("/node_modules/react/") ||
+              id.includes("/node_modules/react-dom/") ||
+              id.includes("/node_modules/scheduler/")
+            ) {
+              return "react-vendor";
+            }
+            if (id.includes("/node_modules/framer-motion/") || id.includes("/node_modules/motion-dom/") || id.includes("/node_modules/motion-utils/")) {
+              return "framer";
+            }
+            if (id.includes("/node_modules/lucide-react/")) {
+              return "icons";
+            }
           },
         },
       },

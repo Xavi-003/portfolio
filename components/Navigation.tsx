@@ -1,22 +1,23 @@
 import React, { useRef } from 'react';
 import { Home, Briefcase, Cpu, MessageSquare } from 'lucide-react';
 import { ViewState } from '../types';
-import { motion } from 'framer-motion';
 
 interface NavigationProps {
   currentView: ViewState;
   onChangeView: (view: ViewState) => void;
+  onPrefetchView?: (view: ViewState) => void;
 }
 
-const navItems = [
+const navItems: Array<{ id: ViewState; icon: typeof Home; label: string }> = [
   { id: 'hero', icon: Home, label: 'Home' },
   { id: 'projects', icon: Briefcase, label: 'Work' },
   { id: 'skills', icon: Cpu, label: 'Skills' },
   { id: 'contact', icon: MessageSquare, label: 'Connect' },
 ];
 
-const Navigation: React.FC<NavigationProps> = ({ currentView, onChangeView }) => {
+const Navigation: React.FC<NavigationProps> = ({ currentView, onChangeView, onPrefetchView }) => {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const activeIndex = Math.max(0, navItems.findIndex((item) => item.id === currentView));
 
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
     let newIndex = index;
@@ -39,18 +40,27 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onChangeView }) =>
 
     e.preventDefault();
     buttonRefs.current[newIndex]?.focus();
-    onChangeView(navItems[newIndex].id as ViewState);
+    onChangeView(navItems[newIndex].id);
   };
 
   return (
-    <nav aria-label="Main Navigation" className="fixed bottom-4 md:bottom-8 left-1/2 -translate-x-1/2 z-[100]">
-      <motion.div
-        initial={{ y: 100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.5, type: 'spring' }}
-        className="flex items-center gap-2 p-1.5 rounded-full bg-neon-dark/50 backdrop-blur-md border border-white/10 shadow-[0_0_15px_rgba(124,58,237,0.15)] hover:border-neon-violet/40 hover:shadow-[0_0_20px_rgba(124,58,237,0.3)] transition-all duration-300"
+    <nav
+      aria-label="Main Navigation"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 z-[100]"
+    >
+      <div
+        className="relative flex items-center gap-2 p-1.5 rounded-full bg-[#0a0015]/90 md:bg-neon-dark/55 md:backdrop-blur-md border border-white/15 shadow-[0_0_15px_rgba(124,58,237,0.18)]"
         role="tablist"
       >
+        {/* Sliding active tab indicator (pure CSS transform, no framer-motion layoutId) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1.5 left-1.5 w-11 h-11 md:w-12 md:h-12 rounded-full border animate-glow-cycle-nav transition-transform duration-200 ease-out"
+          style={{
+            transform: `translate3d(calc(${activeIndex} * (100% + 0.5rem)), 0, 0)`,
+          }}
+        />
+
         {navItems.map((item, index) => {
           const isActive = currentView === item.id;
           const Icon = item.icon;
@@ -58,38 +68,33 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onChangeView }) =>
           return (
             <button
               key={item.id}
+              type="button"
               ref={(el) => { buttonRefs.current[index] = el; }}
-              onClick={() => onChangeView(item.id as ViewState)}
+              onClick={() => onChangeView(item.id)}
+              onPointerEnter={() => onPrefetchView?.(item.id)}
+              onFocus={() => onPrefetchView?.(item.id)}
+              onTouchStart={() => onPrefetchView?.(item.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               tabIndex={isActive ? 0 : -1}
               aria-label={`Navigate to ${item.label} section`}
               aria-selected={isActive}
               role="tab"
-              className="relative group flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-full transition-colors duration-150 cursor-pointer"
+              className="relative group flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-full transition-colors duration-150 cursor-pointer z-10"
             >
-              {isActive && (
-                <motion.div
-                  layoutId="activeNav"
-                  className="absolute inset-0 rounded-full border animate-glow-cycle-nav"
-                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                  style={{ willChange: 'transform' }}
-                />
-              )}
-
               <Icon
                 size={20}
                 aria-hidden="true"
-                className={`relative z-10 transition-transform duration-150 ${isActive ? 'text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)] scale-110' : 'text-gray-400 group-hover:text-white group-hover:scale-105'}`}
+                className={`transition-transform duration-150 ${isActive ? 'text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)] scale-110' : 'text-gray-300 group-hover:text-white group-hover:scale-105'}`}
               />
 
-              {/* Tooltip */}
-              <span className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-black/80 text-white text-xs rounded opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-white/10">
+              {/* Hover tooltip (fine-pointer devices only) */}
+              <span className="hidden [@media(hover:hover)]:block absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-black/90 text-white text-xs rounded opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-white/15">
                 {item.label}
               </span>
             </button>
           );
         })}
-      </motion.div>
+      </div>
     </nav>
   );
 };

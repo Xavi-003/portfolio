@@ -5,7 +5,6 @@
 
 import React, { Component, ReactNode, ErrorInfo } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -90,34 +89,33 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         return fallback;
       }
 
-      // Default error UI
+      // Default error UI (no framer-motion coupling on entry bundle)
       return (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
+          role="alert"
           className={`
-            flex items-center justify-center p-4 rounded-lg border border-red-500/30 bg-red-500/5
-            ${level === 'page' ? 'min-h-screen' : level === 'section' ? 'min-h-[400px]' : 'min-h-[200px]'}
+            flex items-center justify-center p-4 rounded-2xl border border-red-500/30 bg-[#0a0015] text-white
+            ${level === 'page' ? 'min-h-dvh' : level === 'section' ? 'min-h-[400px]' : 'min-h-[200px]'}
           `}
         >
           <div className="max-w-lg text-center">
             <div className="flex justify-center mb-4">
-              <AlertTriangle className="w-12 h-12 text-red-500" />
+              <AlertTriangle className="w-12 h-12 text-red-400" aria-hidden="true" />
             </div>
 
-            <h2 className="text-2xl font-bold mb-2 text-red-600">Something went wrong</h2>
+            <h2 className="text-2xl font-bold mb-2 text-red-400">Something went wrong</h2>
 
-            <p className="text-gray-600 mb-4">
-              An unexpected error occurred. Our team has been notified.
+            <p className="text-gray-300 mb-4">
+              An unexpected error occurred while rendering this section.
             </p>
 
             {process.env.NODE_ENV === 'development' && error && (
-              <details className="mb-4 p-3 bg-gray-100 rounded text-left text-xs">
-                <summary className="cursor-pointer font-mono font-bold mb-2">Error Details</summary>
-                <div className="font-mono text-red-600 whitespace-pre-wrap break-words">
+              <details className="mb-4 p-3 bg-black/50 border border-white/10 rounded text-left text-xs">
+                <summary className="cursor-pointer font-mono font-bold mb-2 text-white">Error Details</summary>
+                <div className="font-mono text-red-300 whitespace-pre-wrap break-words">
                   <p className="mb-2"><strong>Error:</strong> {error.toString()}</p>
                   {errorInfo && (
-                    <p className="text-gray-700">
+                    <p className="text-gray-300">
                       <strong>Component Stack:</strong>
                       <br />
                       {errorInfo.componentStack}
@@ -128,14 +126,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             )}
 
             <button
+              type="button"
               onClick={this.retry}
-              className="inline-flex items-center gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-colors"
+              className="inline-flex items-center gap-2 min-h-11 px-6 py-2 bg-neon-violet hover:bg-neon-purple text-white rounded-full font-semibold transition-colors cursor-pointer"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
               Try Again
             </button>
           </div>
-        </motion.div>
+        </div>
       );
     }
 
